@@ -9,7 +9,7 @@ A Swift developer should be able to open a Creator export in their own app, disc
 | Example | Inputs | Observable result |
 | --- | --- | --- |
 | 1. Rigged USDZ viewer | Character 1, exported as Rigged USDZ | Open the Human in its authored reference pose. List its exported parts, hide and restore a garment, switch between Shaded and Wireframe, and orbit the result. |
-| 2. Baked Animation USDZ viewer | One single-Human Baked Animation USDZ | Discover the embedded animation from the file alone. Play, pause, seek, and loop it. Toggle a garment and change shading during motion. The playhead continues, root travel is applied once, and restoring the garment restores its authored appearance. |
+| 2. Baked Animation USDZ viewer | One single-Human Baked Animation USDZ | Discover the embedded animation from the file alone. Play, pause, seek, and loop it. Toggle a named part and change shading during motion. The playhead continues, root travel is applied once, and restoring the part restores its authored appearance. |
 | 3. Rigged USDZ with recorded motion | Character 1 and `frames.bin` | Validate the model’s CoMotion joint map and drive the Human using the recording’s poses, timing, and placement. Compare a paused frame in Source Camera with the corresponding single-Human bake when both come from the same capture. |
 | 4. Swap characters during recorded motion | Characters 1 and 2, both mapped Rigged USDZs, and the same `frames.bin` | While the recording plays, switch to Character 2. Its first displayed pose matches the current recording time and placement. Camera, display mode, and transport carry through. Switch back and Character 1 remembers its hidden parts. Repeat the swap while paused at a known frame. |
 | 5. MOCAP SCENE USDZ viewer | A scene from Motion Capture Session → Actions → Export → Export USD Scene | Open the scene in Source Camera and play every exported rig on one timeline. Hide a part in one slot while the same part remains visible in another. Seek across a slot’s disappearance and reappearance. Show the slot’s presence and recorded confidence. Play the packaged source audio in sync when included. |
@@ -33,9 +33,23 @@ Use the supplied Xcode target as the example app. Put reusable playback code in 
 
 ## Samples and verification
 
-The user offered two character samples, one `frames.bin`, and one baked USDZ. For the first four examples, use two visually distinct mapped Rigged USDZs, preferably with a clearly identifiable garment. A bake of Character 1 from that same recording enables the camera and pose comparison. For the fifth example, obtain one MOCAP SCENE export, ideally with two visible bodies and a change in slot presence. An audio-bearing scene also exercises synchronization. Record the Creator revision and export options when the samples arrive. Keep private examples local and use redistributable files for published examples.
+### Supplied USDZs
 
-1. **Rigged and baked viewers.** Prove part identity first on a moving character. Hide a garment, switch to Wireframe, restore Shaded and the garment, and confirm the animation continues. Then verify the same inspector on the static rig, including paused redraws. Verify a separate Swift target can open the sample and toggle a part through the playback API.
+On November 28, 2026, the local sample folder (`~/Documents/USDZ`) contained the five exports below, totaling 101,448,809 bytes. USD stage inspection confirmed the contents, and all five passed `usdchecker --arkit --strict`. The three Rigged USDZs each have 53 joints and a version 1 CoMotion map. For published samples, preserve the embedded credits and record the Creator revision and export options when available. Keep private examples local.
+
+| Export | Example | What to exercise |
+| --- | --- | --- |
+| `Parthena.usdz` | 1, 3, 4 · Character 1 | Five meshes. Hide **Tank top 01**, switch to Wireframe, then restore the top. Use this visibility choice when swapping back to Parthena. |
+| `Prudence.usdz` | 1, 4 · Character 2 | Nine meshes. Toggle **Male trilby hat** or **Microphone** independently. Switch back to Prudence and check its own selections. |
+| `Rebecca 01.usdz` | 1 · additional rig | The body mesh is omitted. List and toggle the fitted **Skeleton**, wings, and individual Nerves meshes on the same rig. |
+| `Motion Clip Timeline.usdz` | 2 · single-Human bake | **Lucius 01** has a roughly 5.37-second animation with two meshes, **body** and **Skeleton**. Hide the body to see the fitted Skeleton continue moving. Use free camera for this file. |
+| `Mocap Scene.usdz` | 5 · baked scene | Version 2 scene with four animated slots, 1,257 frames at 30 fps, and a 640 × 1138 Source Camera. At USD time code 11 all four slots are present. Hide **Skeleton** on `Mesh_04`, then scrub from 54 through 62. That slot disappears at 55 and returns at 62 with its part override intact. |
+
+**Remaining inputs.** The supplied folder has no `frames.bin`. One recording can drive both Parthena and Prudence for examples 3 and 4. A single-Human bake of Parthena from that same recording would allow a like-for-like pose and Source Camera comparison. The supplied timeline bake has no embedded camera, and the supplied MOCAP SCENE has no packaged audio. Audio synchronization can be checked separately with an audio-bearing scene.
+
+### Playback checks
+
+1. **Rigged and baked viewers.** Prove part identity first on the moving Lucius 01. Hide the body, switch to Wireframe, restore Shaded and the body, and confirm the animation continues. Then verify the same inspector on Parthena’s tank top, including paused redraws. Verify a separate Swift target can open the sample and toggle a part through the playback API.
 2. **Recorded motion and swapping.** Validate the archive and map with small deterministic fixtures. With matching supplied files, compare pose, root placement, and Source Camera framing at the first, middle, and last usable frames. Swap both ways while playing and paused. Confirm that selecting a second rig never rewinds the recording or publishes a pose from the previous rig on it.
 3. **Scene viewer.** Advance two animated slots together. Toggle a part on one, switch cameras and display modes, then scrub across an absence. Verify that slot placement, visibility overrides, confidence, and any audio agree with the selected time.
 4. **Developer guides and specs.** Publish a guide for each example under `docs/guides/` linking to its runnable Swift entry point. Publish the matching, revision-identified Creator format specifications alongside those guides. Keep Creator as the contract owner and reconcile writer behavior when updating the published specs, including exported Nerves geometry. Start from the [export format references](../../guides/EXPORT_FORMATS.md).
