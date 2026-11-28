@@ -47,3 +47,17 @@ func captureSceneReadsScoresAndValueBlocks(version: Int) throws {
     #expect(scene.confidence(of: slot.id, at: 1.9 / 30) == nil)
     #expect(scene.confidence(of: slot.id, at: 2.0 / 30) == 0.2)
 }
+
+@Test func sceneFiltersUsePresentSlotsInBakedRankOrder() {
+    let scene = CaptureScene(frameRate: 30, frameCount: 3, slots: [
+        CaptureSlot(id: "first", number: 1, parts: [], confidence: [0.9, nil, 0]),
+        CaptureSlot(id: "second", number: 2, parts: [], confidence: [0.7, 0.7, nil]),
+        CaptureSlot(id: "third", number: 3, parts: [], confidence: [0.2, 0.7, nil]),
+    ], audio: nil)
+
+    #expect(scene.visibleSlotIDs(at: 0, confidenceCutoff: 0, bodyLimit: 3) == ["first", "second", "third"])
+    #expect(scene.visibleSlotIDs(at: 0, confidenceCutoff: 0.2, bodyLimit: 3) == ["first", "second"])
+    #expect(scene.visibleSlotIDs(at: 0, confidenceCutoff: 1, bodyLimit: 3).isEmpty)
+    #expect(scene.visibleSlotIDs(at: 1, confidenceCutoff: 0.2, bodyLimit: 1) == ["second"])
+    #expect(scene.visibleSlotIDs(at: 2, confidenceCutoff: 0, bodyLimit: 1) == ["first"])
+}

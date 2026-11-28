@@ -29,3 +29,5 @@ Baked USDZ pose writes now stay on the import thread, avoiding a wait on lower-p
 The model sidebar shows a spinner on the thumbnail of the model being opened or swapped in.
 
 USDZ imports show a preview and spinner under **Imported Models**. **MOCAP CHARACTER SWAP** saves readable imports and explains when a compatible rig is required for recorded playback.
+
+MOCAP SCENE playback offers Confidence and Bodies filters in USDZ Viewer and the Motion Capture Scene demo.

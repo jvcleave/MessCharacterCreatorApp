@@ -14,6 +14,8 @@ public final class CharacterPlayer {
     private var audio: AVAudioPlayer?
     private var slotEntities: [String: Entity] = [:]
     private var sceneFrame: Int?
+    private var sceneConfidenceCutoff: Float = 0
+    private var sceneBodyLimit: Int
     public private(set) var duration: TimeInterval = 0
     public private(set) var time: TimeInterval = 0
     public private(set) var hiddenParts: Set<String> = []
@@ -74,6 +76,7 @@ public final class CharacterPlayer {
         self.name = asset.name
         self.parts = asset.parts
         self.captureScene = asset.captureScene
+        self.sceneBodyLimit = asset.captureScene?.slots.count ?? 1
         self.sourceCamera = asset.camera
         self.mappedSkeleton = asset.mappedSkeleton
         self.scopedURL = scopedURL
@@ -184,14 +187,31 @@ public final class CharacterPlayer {
             return
         }
         for track in tracks { track.controller.time = time }
-        if let captureScene {
-            let frame = captureScene.frame(at: time)
-            guard frame != sceneFrame else { return }
-            sceneFrame = frame
-            for slot in captureScene.slots {
-                let present = slot.confidence[frame] != nil
-                if let entity = slotEntities[slot.id], entity.isEnabled != present { entity.isEnabled = present }
-            }
+        updateSceneVisibility()
+    }
+
+    /// Show up to the requested number of baked slots with confidence above the cutoff.
+    /// Use a cutoff of zero to show every present slot up to the body limit.
+    public func setSceneFilters(confidenceCutoff: Float, bodyLimit: Int) {
+        guard let captureScene, confidenceCutoff.isFinite else { return }
+        let cutoff = min(max(confidenceCutoff, 0), 1)
+        let limit = min(max(bodyLimit, 1), captureScene.slots.count)
+        guard cutoff != sceneConfidenceCutoff || limit != sceneBodyLimit else { return }
+        sceneConfidenceCutoff = cutoff
+        sceneBodyLimit = limit
+        sceneFrame = nil
+        updateSceneVisibility()
+    }
+
+    private func updateSceneVisibility() {
+        guard let captureScene else { return }
+        let frame = captureScene.frame(at: time)
+        guard frame != sceneFrame else { return }
+        sceneFrame = frame
+        let visible = captureScene.visibleSlotIDs(at: frame, confidenceCutoff: sceneConfidenceCutoff, bodyLimit: sceneBodyLimit)
+        for (id, entity) in slotEntities {
+            let enabled = visible.contains(id)
+            if entity.isEnabled != enabled { entity.isEnabled = enabled }
         }
     }
 

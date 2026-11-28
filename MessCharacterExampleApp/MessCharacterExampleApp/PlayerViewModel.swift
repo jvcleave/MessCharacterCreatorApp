@@ -36,6 +36,8 @@ final class PlayerViewModel {
     var modelsFolder: URL { files.imported }
     private(set) var recording: RecordedMotion?
     private(set) var groups: [PartGroup] = []
+    private(set) var sceneConfidenceCutoff: Float = 0
+    private(set) var sceneBodyLimit = 1
 
     private(set) var opening = false
     var errorMessage: String?
@@ -264,6 +266,8 @@ final class PlayerViewModel {
         }
         groups = opened.captureScene?.slots.map { PartGroup(id: $0.id, number: $0.number, rows: rows($0.parts)) }
             ?? [PartGroup(id: "", number: nil, rows: rows(opened.parts))]
+        sceneConfidenceCutoff = 0
+        sceneBodyLimit = opened.captureScene?.slots.count ?? 1
         seconds = opened.time
         duration = opened.duration
     }
@@ -296,6 +300,13 @@ final class PlayerViewModel {
 
     func confidence(in group: PartGroup) -> Float? {
         player?.captureScene?.confidence(of: group.id, at: seconds)
+    }
+
+    func setSceneFilters(confidenceCutoff: Float, bodyLimit: Int) {
+        guard let player, player.captureScene != nil else { return }
+        sceneConfidenceCutoff = confidenceCutoff
+        sceneBodyLimit = bodyLimit
+        player.setSceneFilters(confidenceCutoff: confidenceCutoff, bodyLimit: bodyLimit)
     }
 
     func setPart(_ id: String, visible: Bool) {

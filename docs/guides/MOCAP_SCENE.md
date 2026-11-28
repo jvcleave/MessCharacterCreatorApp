@@ -2,6 +2,8 @@
 
 In Creator’s Motion Capture Session, choose **Actions → Export → Export USD Scene**. Choose **Motion Capture Scene** in MessCharacterExampleApp to try the included scene. To add your own export, choose **Import USDZ…** in **USDZ Viewer** or **Motion Capture Scene**. The scene opens in the current viewer with **Source Camera** selected when present. Play or scrub the shared timeline. Each **Body Slot** lists the meshes belonging to that slot and shows its detection confidence or **Absent** at the displayed time.
 
+In **MOCAP Bodies**, raise **Confidence** to show only present bodies with scores above the cutoff. Use **Bodies** to cap how many eligible baked slots render at once. The controls start at zero confidence and the full baked slot count. They update the scene while it is paused or playing. In Swift, call `player.setSceneFilters(confidenceCutoff: 0.2, bodyLimit: 2)` to apply a cutoff of 0.20 and show up to two bodies.
+
 For the supplied four-body scene, hide **Skeleton** in **Body Slot 4**. Enter **54**, **55**, then **62** in the **Frame** field, pressing Return after each. The slot disappears at frame 55 and returns at frame 62 with its Skeleton still hidden. Another slot’s Skeleton remains visible. Change **Shaded** to **Wireframe** or turn off **Source Camera** while playing to inspect the scene.
 
 ```swift

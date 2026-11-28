@@ -40,6 +40,32 @@ struct PlayerInspector: View {
                     }
                 }
             }
+            if let scene = model.player?.captureScene {
+                Section("MOCAP Bodies") {
+                    let confidence = model.sceneConfidenceCutoff.formatted(.number.precision(.fractionLength(2)))
+                    Slider(value: Binding(
+                        get: { model.sceneConfidenceCutoff },
+                        set: { model.setSceneFilters(confidenceCutoff: $0, bodyLimit: model.sceneBodyLimit) }
+                    ), in: 0...1, step: 0.05) {
+                        Text("Confidence \(confidence)")
+                    }
+                    .accessibilityLabel("Confidence")
+                    .accessibilityValue(confidence)
+
+                    if scene.slots.count > 1 {
+                        Slider(value: Binding(
+                            get: { Double(model.sceneBodyLimit) },
+                            set: { model.setSceneFilters(confidenceCutoff: model.sceneConfidenceCutoff, bodyLimit: Int($0.rounded())) }
+                        ), in: 1...Double(scene.slots.count), step: 1) {
+                            Text("Bodies \(model.sceneBodyLimit)")
+                        }
+                        .accessibilityLabel("Bodies")
+                        .accessibilityValue(String(model.sceneBodyLimit))
+                    } else {
+                        LabeledContent("Bodies", value: "1")
+                    }
+                }
+            }
             ForEach(model.groups) { group in
                 Section(group.number.map { "Body Slot \($0)" } ?? "Parts") {
                     if group.number != nil {

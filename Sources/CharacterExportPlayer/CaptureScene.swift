@@ -28,6 +28,14 @@ public struct CaptureScene: Sendable {
         slots.first { $0.id == slotID }?.confidence[frame(at: seconds)]
     }
 
+    func visibleSlotIDs(at frame: Int, confidenceCutoff: Float, bodyLimit: Int) -> Set<String> {
+        // The producer already orders detector slots by confidence within each frame.
+        Set(slots.lazy.filter { slot in
+            guard let confidence = slot.confidence[frame] else { return false }
+            return confidenceCutoff == 0 || confidence > confidenceCutoff
+        }.prefix(bodyLimit).map(\.id))
+    }
+
     // The pinned OpenUSD bridge composes both ASCII and binary layers in process.
     // Read its canonical layer text because USDZImportResult does not expose custom scores.
     static func read(_ url: URL, parts: [ExportPart]) throws -> CaptureScene {
