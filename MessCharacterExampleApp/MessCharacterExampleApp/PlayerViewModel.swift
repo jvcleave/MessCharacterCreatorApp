@@ -28,7 +28,7 @@ final class PlayerViewModel {
     private(set) var example: PlayerExample?
     private(set) var library: [LibraryModel] = []
     private(set) var selectedURL: URL?
-    private var pendingModelURL: URL?
+    private(set) var pendingModelURL: URL?
     var sidebarSelection: URL? { pendingModelURL ?? selectedURL }
     private let files: AppFiles
     init(files: AppFiles = .shared) { self.files = files }

@@ -4,6 +4,7 @@ import SwiftUI
 @MainActor
 struct ModelSidebarRow: View {
     let item: LibraryModel
+    let isOpening: Bool
     @State private var thumbnail: CGImage?
     @Environment(\.displayScale) private var displayScale
 
@@ -19,8 +20,20 @@ struct ModelSidebarRow: View {
                 }
             }
             .frame(width: 48, height: 48)
+            .overlay {
+                if isOpening {
+                    ProgressView()
+                        .progressViewStyle(.circular)
+                        .controlSize(.small)
+                        .padding(4)
+                        .background(.regularMaterial, in: Circle())
+                        .allowsHitTesting(false)
+                }
+            }
             .accessibilityHidden(true)
-            Text(item.name).lineLimit(2)
+            Text(item.name)
+                .lineLimit(2)
+                .accessibilityValue(isOpening ? "Loading" : "")
         }
         .task(id: item) {
             thumbnail = nil

@@ -27,7 +27,8 @@ struct ContentView: View {
                             ForEach([true, false], id: \.self) { shipped in
                                 Section(shipped ? "Included Models" : "Imported Models") {
                                     ForEach(model.library.filter { $0.shipped == shipped }) { item in
-                                        ModelSidebarRow(item: item).tag(item.url)
+                                        ModelSidebarRow(item: item, isOpening: model.pendingModelURL == item.url)
+                                            .tag(item.url)
                                     }
                                 }
                             }
@@ -114,7 +115,7 @@ struct ContentView: View {
                     }
                     .environment(\.colorScheme, .dark)
                 }
-                if model.opening { ProgressView().controlSize(.large) }
+                if model.opening, model.pendingModelURL == nil { ProgressView().controlSize(.large) }
             }
             if model.duration > 0 {
                 Transport(model: model, duration: model.duration)

@@ -25,3 +25,5 @@ Importing a MOCAP SCENE from **USDZ Viewer** opens the scene in **Motion Capture
 USDZ Viewer preserves independent part visibility when RealityKit flattens a geometry scope containing meshes with names reused in other branches.
 
 Baked USDZ pose writes now stay on the import thread, avoiding a wait on lower-priority workers.
+
+The model sidebar shows a spinner on the thumbnail of the model being opened or swapped in.
