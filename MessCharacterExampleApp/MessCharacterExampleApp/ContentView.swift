@@ -29,8 +29,13 @@ struct ContentView: View {
                                     ForEach(model.library.filter {
                                         $0.shipped == shipped && (model.pendingImportURL == nil || $0.url != model.pendingModelURL)
                                     }) { item in
-                                        ModelSidebarRow(item: item, isOpening: model.pendingModelURL == item.url)
-                                            .tag(item.url)
+                                        ModelSidebarRow(
+                                            item: item,
+                                            isOpening: model.pendingModelURL == item.url,
+                                            onDelete: shipped ? nil : { Task { await model.deleteModel(item) } },
+                                            deleteDisabled: model.deletingModelURL != nil
+                                        )
+                                        .tag(item.url)
                                     }
                                     if !shipped, let source = model.pendingImportURL {
                                         ModelSidebarRow(item: LibraryModel(url: source, shipped: false), isOpening: true)
@@ -96,6 +101,9 @@ struct ContentView: View {
         .alert("Couldn’t Open Export", isPresented: Binding(
             get: { model.errorMessage != nil }, set: { if !$0 { model.errorMessage = nil } }
         )) {} message: { Text(model.errorMessage ?? "") }
+        .alert("Couldn’t Delete Model", isPresented: Binding(
+            get: { model.deletionErrorMessage != nil }, set: { if !$0 { model.deletionErrorMessage = nil } }
+        )) {} message: { Text(model.deletionErrorMessage ?? "") }
         .onDisappear { model.close() }
     }
 

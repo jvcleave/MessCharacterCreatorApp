@@ -34,6 +34,7 @@ final class PlayerViewModel {
     private(set) var selectedURL: URL?
     private(set) var pendingModelURL: URL?
     private(set) var pendingImportURL: URL?
+    private(set) var deletingModelURL: URL?
     var sidebarSelection: URL? { pendingImportURL == nil ? pendingModelURL ?? selectedURL : selectedURL }
     private let files: AppFiles
     init(files: AppFiles = .shared) { self.files = files }
@@ -45,6 +46,7 @@ final class PlayerViewModel {
 
     private(set) var opening = false
     var errorMessage: String?
+    var deletionErrorMessage: String?
     private(set) var playing = false
     var loop = true
     private(set) var seconds: Double = 0
@@ -94,6 +96,8 @@ final class PlayerViewModel {
                 library = items
                 if let selectedURL, !items.contains(where: { $0.url == selectedURL }) {
                     close()
+                } else if let pendingModelURL, pendingImportURL == nil, !items.contains(where: { $0.url == pendingModelURL }) {
+                    cancelLoading()
                 }
                 characters.removeAll { choice in !items.contains { $0.url == choice.url } }
                 if initial, selectedURL == nil, !opening, let first = items.first(where: { $0.shipped }) {
@@ -107,15 +111,9 @@ final class PlayerViewModel {
     }
 
     func selectModel(_ item: LibraryModel) {
-        guard let example, item.url != pendingModelURL else { return }
+        guard let example, item.url != pendingModelURL, item.url != deletingModelURL else { return }
         if item.url == selectedURL {
-            if opening {
-                loading?.cancel()
-                loading = nil
-                pendingModelURL = nil
-                pendingImportURL = nil
-                opening = false
-            }
+            if opening { cancelLoading() }
             return
         }
         if example == .swap, recording != nil {
@@ -126,6 +124,18 @@ final class PlayerViewModel {
         load(selecting: item.url) { [weak self] in
             let opened = try await CharacterPlayer.open(item.url)
             try await self?.present(opened, url: item.url, in: example)
+        }
+    }
+
+    func deleteModel(_ item: LibraryModel) async {
+        guard !item.shipped, deletingModelURL == nil else { return }
+        deletingModelURL = item.url
+        defer { deletingModelURL = nil }
+
+        do {
+            try await files.trashModel(item)
+        } catch {
+            deletionErrorMessage = "“\(item.name)” couldn’t be moved to the Trash. \(error.localizedDescription)"
         }
     }
 
@@ -408,15 +418,19 @@ final class PlayerViewModel {
         seconds = player?.time ?? 0
     }
 
-    func close() {
+    private func cancelLoading() {
         loading?.cancel()
         loading = nil
         opening = false
+        pendingModelURL = nil
+        pendingImportURL = nil
+    }
+
+    func close() {
+        cancelLoading()
         pause()
         player = nil
         selectedURL = nil
-        pendingModelURL = nil
-        pendingImportURL = nil
         recording = nil
         characters = []
         selectedCharacter = nil

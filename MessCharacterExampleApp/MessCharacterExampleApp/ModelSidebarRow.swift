@@ -5,7 +5,10 @@ import SwiftUI
 struct ModelSidebarRow: View {
     let item: LibraryModel
     let isOpening: Bool
+    var onDelete: (() -> Void)?
+    var deleteDisabled = false
     @State private var thumbnail: CGImage?
+    @State private var confirmingDeletion = false
     @Environment(\.displayScale) private var displayScale
 
     var body: some View {
@@ -34,6 +37,19 @@ struct ModelSidebarRow: View {
             Text(item.name)
                 .lineLimit(2)
                 .accessibilityValue(isOpening ? "Loading" : "")
+            if let onDelete {
+                Spacer(minLength: 0)
+                Button("Delete \(item.name)", systemImage: "trash") { confirmingDeletion = true }
+                    .labelStyle(.iconOnly)
+                    .buttonStyle(.borderless)
+                    .disabled(deleteDisabled)
+                    .alert("Move “\(item.name)” to Trash?", isPresented: $confirmingDeletion) {
+                        Button("Cancel", role: .cancel) {}
+                        Button("Move to Trash", role: .destructive, action: onDelete)
+                    } message: {
+                        Text("This removes the copy stored in the example app’s model library.")
+                    }
+            }
         }
         .task(id: item) {
             thumbnail = nil

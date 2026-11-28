@@ -139,6 +139,21 @@ actor AppFiles {
         return FileManager.default.fileExists(atPath: url.path) ? url : nil
     }
 
+    func trashModel(_ item: LibraryModel) throws {
+        let folder = item.url.deletingLastPathComponent()
+        let root = imported.resolvingSymlinksInPath()
+        let expectedFolder = folder.standardizedFileURL.path == imported.standardizedFileURL.path
+            ? root : root.appending(path: folder.lastPathComponent)
+        guard !item.shipped,
+              item.url.resolvingSymlinksInPath().path == expectedFolder.appending(path: item.url.lastPathComponent).path,
+              try models(for: ModelKind.allCases).contains(item) else {
+            throw CocoaError(.fileWriteNoPermission, userInfo: [NSURLErrorKey: item.url])
+        }
+
+        try FileManager.default.trashItem(at: item.url, resultingItemURL: nil)
+        notify()
+    }
+
     func logImportFailure(_ error: Error, stage: String, viewer: PlayerExample?, url: URL? = nil) {
         let failure = error as NSError
         let viewerName = viewer?.rawValue ?? "automatic viewer selection"
