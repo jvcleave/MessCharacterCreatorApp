@@ -1,12 +1,9 @@
 import CharacterExportPlayer
 import Foundation
 import Observation
-import OSLog
 
 @MainActor @Observable
 final class PlayerViewModel {
-    private static let importLogger = Logger(subsystem: "com.jvclabs.MessCharacterExampleApp", category: "Import")
-
     struct Row: Identifiable {
         let part: ExportPart
         var visible: Bool
@@ -124,15 +121,17 @@ final class PlayerViewModel {
 
     func filePickerFailed(_ error: Error, choosingRecording: Bool) {
         let stage = choosingRecording ? "Choose recording" : "Choose USDZ"
-        Self.logImportFailure(error, stage: stage, viewer: example)
         errorMessage = error.localizedDescription
+        Task { [files, example] in
+            await files.logImportFailure(error, stage: stage, viewer: example)
+        }
     }
 
     func importModel(_ url: URL, detectExample: Bool = false) {
         var stage = "Open source USDZ"
         var viewer = detectExample ? nil : example
-        load(logFailure: { error in
-            Self.logImportFailure(error, stage: stage, viewer: viewer, url: url)
+        load(logFailure: { [files] error in
+            await files.logImportFailure(error, stage: stage, viewer: viewer, url: url)
         }) { [weak self] in
             let candidate = try await CharacterPlayer.open(url)
             try Task.checkCancellation()
@@ -196,8 +195,8 @@ final class PlayerViewModel {
         guard let player, let selectedURL else { return }
         var stage = "Open recording"
         let viewer = example
-        load(logFailure: { error in
-            Self.logImportFailure(error, stage: stage, viewer: viewer, url: url)
+        load(logFailure: { [files] error in
+            await files.logImportFailure(error, stage: stage, viewer: viewer, url: url)
         }) { [weak self] in
             let motion = try await RecordedMotion.open(url)
             stage = "Apply recording to the model"
@@ -257,19 +256,9 @@ final class PlayerViewModel {
         duration = opened.duration
     }
 
-    private static func logImportFailure(_ error: Error, stage: String, viewer: PlayerExample?, url: URL? = nil) {
-        let failure = error as NSError
-        let viewerName = viewer?.rawValue ?? "automatic viewer selection"
-        importLogger.error("""
-            \(stage, privacy: .public) failed in \(viewerName, privacy: .public) \
-            with \(failure.domain, privacy: .public) code \(failure.code, privacy: .public). \
-            File \(url?.path ?? "unavailable", privacy: .private). \(String(describing: failure), privacy: .private)
-            """)
-    }
-
     private func load(
         selecting url: URL? = nil,
-        logFailure: (@MainActor (Error) -> Void)? = nil,
+        logFailure: (@MainActor (Error) async -> Void)? = nil,
         _ operation: @escaping @MainActor () async throws -> Void
     ) {
         loading?.cancel()
@@ -280,8 +269,8 @@ final class PlayerViewModel {
             do { try await operation() }
             catch {
                 guard !Task.isCancelled else { return }
-                logFailure?(error)
                 self?.errorMessage = error.localizedDescription
+                await logFailure?(error)
             }
             guard !Task.isCancelled else { return }
             self?.pendingModelURL = nil

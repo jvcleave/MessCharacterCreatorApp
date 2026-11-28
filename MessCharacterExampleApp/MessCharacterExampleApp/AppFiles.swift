@@ -1,5 +1,6 @@
 import Darwin
 import Foundation
+import OSLog
 
 enum ModelKind: String, CaseIterable, Sendable {
     case rigged = "Rigged", animated = "Animated", scene = "Scenes"
@@ -33,12 +34,15 @@ struct LibraryModel: Identifiable, Equatable, Sendable {
 
 actor AppFiles {
     static let shared = AppFiles()
+    private static let importLogger = Logger(subsystem: "com.jvclabs.MessCharacterExampleApp", category: "Import")
     private let shipped: URL?
+    private let logs: URL
     nonisolated let imported: URL
     init(shipped: URL? = Bundle.main.url(forResource: "PlayerExamples", withExtension: "bundle"),
-         imported: URL = URL.applicationSupportDirectory.appending(path: "MessCharacterExampleApp/Assets/Models")) {
+         support: URL = URL.applicationSupportDirectory.appending(path: "MessCharacterExampleApp")) {
         self.shipped = shipped
-        self.imported = imported
+        self.logs = support.appending(path: "Logs", directoryHint: .isDirectory)
+        self.imported = support.appending(path: "Assets/Models", directoryHint: .isDirectory)
     }
 
     private var seeded = false
@@ -134,6 +138,29 @@ actor AppFiles {
         try prepare()
         let url = imported.deletingLastPathComponent().appending(path: "Recordings/frames.bin")
         return FileManager.default.fileExists(atPath: url.path) ? url : nil
+    }
+
+    func logImportFailure(_ error: Error, stage: String, viewer: PlayerExample?, url: URL? = nil) {
+        let failure = error as NSError
+        let viewerName = viewer?.rawValue ?? "automatic viewer selection"
+        let summary = "\(stage) failed in \(viewerName) with \(failure.domain) code \(failure.code)."
+        let path = url?.path ?? "unavailable"
+        let details = String(describing: failure)
+        Self.importLogger.error("\(summary, privacy: .public) File \(path, privacy: .private). \(details, privacy: .private)")
+
+        do {
+            try FileManager.default.createDirectory(at: logs, withIntermediateDirectories: true)
+            let log = logs.appending(path: "Import.log")
+            let fd = open(log.path, O_WRONLY | O_CREAT | O_APPEND | O_CLOEXEC, mode_t(S_IRUSR | S_IWUSR))
+            guard fd >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
+            let file = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
+            let entry = "\(Date().ISO8601Format()) \(summary) File \(path). \(details)\n"
+            try file.write(contentsOf: Data(entry.utf8))
+            try file.close()
+        } catch {
+            let failure = error as NSError
+            Self.importLogger.error("Could not append Import.log with \(failure.domain, privacy: .public) code \(failure.code, privacy: .public). \(String(describing: failure), privacy: .private)")
+        }
     }
 
     func importModel(_ source: URL, kind: ModelKind) throws -> LibraryModel {

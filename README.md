@@ -18,3 +18,5 @@ Each viewer supports named part visibility, Shaded and Wireframe, and free camer
 ## Model library
 
 On first use, AppFiles seeds five USDZs into the app’s Application Support directory under `MessCharacterExampleApp/Assets/Models` and installs `Recordings/frames.bin` beside the Models folder. **Show Models Folder** opens the writable library in Finder. Drop models into **Rigged**, **Animated**, or **Scenes** for the corresponding examples. Loose USDZs at the top level appear in every section. The sidebar watches directory changes. Imports keep a local copy and give duplicate filenames a numeric suffix. A seed receipt preserves edits and deletions on later launches.
+
+On the first import error, AppFiles creates `MessCharacterExampleApp/Logs/Import.log` in the app’s Application Support directory. The log records the time, viewer, failing step, source path when available, and error details.
