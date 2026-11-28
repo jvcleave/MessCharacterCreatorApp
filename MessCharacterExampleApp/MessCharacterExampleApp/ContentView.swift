@@ -63,8 +63,13 @@ struct ContentView: View {
         .navigationTitle(model.example?.rawValue ?? "Character Player")
         .toolbar {
             if model.example != nil {
-                Button("Examples", systemImage: "chevron.left") { model.navigate(nil) }
-                Button("Import USDZ…", systemImage: "square.and.arrow.down") { choose(.open) }.keyboardShortcut("o")
+                ToolbarItem(placement: .navigation) {
+                    Button("Examples", systemImage: "chevron.left") { model.navigate(nil) }
+                }
+                ToolbarItem {
+                    Button("Import USDZ…", systemImage: "square.and.arrow.down") { choose(.open) }
+                        .keyboardShortcut("o")
+                }
             }
         }
         .fileImporter(isPresented: $choosingFile, allowedContentTypes: action == .recording ? [UTType(filenameExtension: "bin") ?? .data] : [.usdz]) { result in
