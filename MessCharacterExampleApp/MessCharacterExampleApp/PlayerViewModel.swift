@@ -138,7 +138,8 @@ final class PlayerViewModel {
             guard let self else { return }
             let kind: ModelKind = candidate.captureScene != nil ? .scene : (candidate.duration > 0 ? .animated : .rigged)
             let detected: PlayerExample = kind == .scene ? .scene : .usdz
-            let destination = detectExample ? detected : example ?? detected
+            let useDetectedViewer = detectExample || example == .usdz
+            let destination = useDetectedViewer ? detected : example ?? detected
             viewer = destination
             stage = "Validate USDZ compatibility (detected \(kind.rawValue))"
             try validate(candidate, in: destination)

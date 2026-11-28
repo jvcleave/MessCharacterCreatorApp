@@ -15,3 +15,5 @@ Included and imported USDZs now show Quick Look thumbnails beside their names in
 The home screen now offers four examples. **MOCAP CHARACTER SWAP** covers recorded playback and switching Humans.
 
 **USDZ Viewer** combines the Rigged and Baked Animation examples in one sidebar. Baked Animation USDZs open paused with playback controls.
+
+Importing a MOCAP SCENE from **USDZ Viewer** opens the scene in **Motion Capture Scene**.
