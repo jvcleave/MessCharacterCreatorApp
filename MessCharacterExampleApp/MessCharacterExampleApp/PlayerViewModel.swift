@@ -28,6 +28,8 @@ final class PlayerViewModel {
     private(set) var example: PlayerExample?
     private(set) var library: [LibraryModel] = []
     private(set) var selectedURL: URL?
+    private var pendingModelURL: URL?
+    var sidebarSelection: URL? { pendingModelURL ?? selectedURL }
     private let files: AppFiles
     init(files: AppFiles = .shared) { self.files = files }
     var modelsFolder: URL { files.imported }
@@ -96,13 +98,22 @@ final class PlayerViewModel {
     }
 
     func selectModel(_ item: LibraryModel) {
-        guard let example else { return }
+        guard let example, item.url != pendingModelURL else { return }
+        if item.url == selectedURL {
+            if opening {
+                loading?.cancel()
+                loading = nil
+                pendingModelURL = nil
+                opening = false
+            }
+            return
+        }
         if example == .swap, recording != nil {
             if let choice = characters.first(where: { $0.url == item.url }) { selectCharacter(choice.id) }
             else { addCharacter(item.url) }
             return
         }
-        load { [weak self] in
+        load(selecting: item.url) { [weak self] in
             let opened = try await CharacterPlayer.open(item.url)
             try await self?.present(opened, url: item.url, in: example)
         }
@@ -183,7 +194,7 @@ final class PlayerViewModel {
 
     func addCharacter(_ url: URL) {
         guard let recording else { return }
-        load { [weak self] in
+        load(selecting: url) { [weak self] in
             let opened = try await CharacterPlayer.open(url)
             try await opened.useRecording(recording, at: self?.player?.time ?? 0)
             let choice = CharacterChoice(url: url, player: opened)
@@ -195,7 +206,7 @@ final class PlayerViewModel {
 
     func selectCharacter(_ id: URL) {
         guard let recording, let choice = characters.first(where: { $0.id == id }) else { return }
-        load { [weak self] in
+        load(selecting: id) { [weak self] in
             try await self?.activate(choice, recording: recording)
         }
     }
@@ -223,8 +234,9 @@ final class PlayerViewModel {
         duration = opened.duration
     }
 
-    private func load(_ operation: @escaping @MainActor () async throws -> Void) {
+    private func load(selecting url: URL? = nil, _ operation: @escaping @MainActor () async throws -> Void) {
         loading?.cancel()
+        pendingModelURL = url
         opening = true
         errorMessage = nil
         loading = Task { [weak self] in
@@ -234,6 +246,7 @@ final class PlayerViewModel {
                 self?.errorMessage = error.localizedDescription
             }
             guard !Task.isCancelled else { return }
+            self?.pendingModelURL = nil
             self?.opening = false
             self?.loading = nil
         }
@@ -320,6 +333,7 @@ final class PlayerViewModel {
         pause()
         player = nil
         selectedURL = nil
+        pendingModelURL = nil
         recording = nil
         characters = []
         selectedCharacter = nil

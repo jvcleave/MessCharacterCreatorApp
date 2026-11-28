@@ -21,7 +21,7 @@ struct ContentView: View {
             if let example = model.example {
                 HSplitView {
                     VStack(alignment: .leading) {
-                        List(selection: Binding(get: { model.selectedURL }, set: { url in
+                        List(selection: Binding(get: { model.sidebarSelection }, set: { url in
                             if let item = model.library.first(where: { $0.url == url }) { model.selectModel(item) }
                         })) {
                             ForEach([true, false], id: \.self) { shipped in
