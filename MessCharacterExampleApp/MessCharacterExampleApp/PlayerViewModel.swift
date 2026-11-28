@@ -1,9 +1,12 @@
 import CharacterExportPlayer
 import Foundation
 import Observation
+import OSLog
 
 @MainActor @Observable
 final class PlayerViewModel {
+    private static let importLogger = Logger(subsystem: "com.jvclabs.MessCharacterExampleApp", category: "Import")
+
     struct Row: Identifiable {
         let part: ExportPart
         var visible: Bool
@@ -119,18 +122,33 @@ final class PlayerViewModel {
         }
     }
 
+    func filePickerFailed(_ error: Error, choosingRecording: Bool) {
+        let stage = choosingRecording ? "Choose recording" : "Choose USDZ"
+        Self.logImportFailure(error, stage: stage, viewer: example)
+        errorMessage = error.localizedDescription
+    }
+
     func importModel(_ url: URL, detectExample: Bool = false) {
-        load { [weak self] in
+        var stage = "Open source USDZ"
+        var viewer = detectExample ? nil : example
+        load(logFailure: { error in
+            Self.logImportFailure(error, stage: stage, viewer: viewer, url: url)
+        }) { [weak self] in
             let candidate = try await CharacterPlayer.open(url)
             try Task.checkCancellation()
             guard let self else { return }
             let detected: PlayerExample = candidate.captureScene != nil ? .scene : (candidate.duration > 0 ? .baked : .still)
             let destination = detectExample ? detected : example ?? detected
+            viewer = destination
+            stage = "Validate USDZ compatibility (detected \(detected.rawValue))"
             try validate(candidate, in: destination)
+            stage = "Copy USDZ into the model library"
             let item = try await files.importModel(url, kind: destination.kind)
             try Task.checkCancellation()
+            stage = "Open the library copy of the USDZ"
             let opened = try await CharacterPlayer.open(item.url)
             try Task.checkCancellation()
+            stage = "Present imported USDZ"
             example = destination
             if destination == .swap, let recording {
                 try await opened.useRecording(recording, at: player?.time ?? 0)
@@ -176,8 +194,13 @@ final class PlayerViewModel {
 
     func openRecording(_ url: URL) {
         guard let player, let selectedURL else { return }
-        load { [weak self] in
+        var stage = "Open recording"
+        let viewer = example
+        load(logFailure: { error in
+            Self.logImportFailure(error, stage: stage, viewer: viewer, url: url)
+        }) { [weak self] in
             let motion = try await RecordedMotion.open(url)
+            stage = "Apply recording to the model"
             try await player.useRecording(motion)
             try Task.checkCancellation()
             guard let self else { return }
@@ -234,7 +257,21 @@ final class PlayerViewModel {
         duration = opened.duration
     }
 
-    private func load(selecting url: URL? = nil, _ operation: @escaping @MainActor () async throws -> Void) {
+    private static func logImportFailure(_ error: Error, stage: String, viewer: PlayerExample?, url: URL? = nil) {
+        let failure = error as NSError
+        let viewerName = viewer?.rawValue ?? "automatic viewer selection"
+        importLogger.error("""
+            \(stage, privacy: .public) failed in \(viewerName, privacy: .public) \
+            with \(failure.domain, privacy: .public) code \(failure.code, privacy: .public). \
+            File \(url?.path ?? "unavailable", privacy: .private). \(String(describing: failure), privacy: .private)
+            """)
+    }
+
+    private func load(
+        selecting url: URL? = nil,
+        logFailure: (@MainActor (Error) -> Void)? = nil,
+        _ operation: @escaping @MainActor () async throws -> Void
+    ) {
         loading?.cancel()
         pendingModelURL = url
         opening = true
@@ -243,6 +280,7 @@ final class PlayerViewModel {
             do { try await operation() }
             catch {
                 guard !Task.isCancelled else { return }
+                logFailure?(error)
                 self?.errorMessage = error.localizedDescription
             }
             guard !Task.isCancelled else { return }

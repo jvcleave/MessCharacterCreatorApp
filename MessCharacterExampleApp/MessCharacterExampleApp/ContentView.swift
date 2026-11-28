@@ -79,7 +79,7 @@ struct ContentView: View {
                 case .open: model.importModel(url)
                 case .recording: model.openRecording(url)
                 }
-            case .failure(let error): model.errorMessage = error.localizedDescription
+            case .failure(let error): model.filePickerFailed(error, choosingRecording: action == .recording)
             }
         }
         .onOpenURL { url in
