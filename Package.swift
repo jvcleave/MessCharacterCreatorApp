@@ -10,7 +10,7 @@ let package = Package(
     dependencies: [
         .package(url: "https://github.com/weichsel/ZIPFoundation.git", exact: "0.9.20"),
         .package(url: "https://github.com/jvcleave/CMCaptureKit.git", revision: "05a3d740602fd695632dca82b07513bc35bf93fc"),
-        .package(url: "https://github.com/jvcleave/MessUSDZImportKIt.git", revision: "666bb6033db95cca7d2370bc55ca35391851eaed"),
+        .package(url: "https://github.com/jvcleave/MessUSDZImportKIt.git", revision: "74b75e848ab44077e21188f5f61b99c8ee0cefab"),
     ],
     targets: [
         .target(name: "CharacterExportPlayer", dependencies: [

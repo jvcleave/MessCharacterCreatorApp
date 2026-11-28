@@ -23,3 +23,5 @@ Importing a MOCAP SCENE from **USDZ Viewer** opens the scene in **Motion Capture
 **MOCAP CHARACTER SWAP** lists Rigged and Baked Animation imports from the shared model library.
 
 USDZ Viewer preserves independent part visibility when RealityKit flattens a geometry scope containing meshes with names reused in other branches.
+
+Baked USDZ pose writes now stay on the import thread, avoiding a wait on lower-priority workers.
