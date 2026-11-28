@@ -21,3 +21,5 @@ Importing a MOCAP SCENE from **USDZ Viewer** opens the scene in **Motion Capture
 **USDZ Viewer** now opens MOCAP SCENE exports in its own sidebar and shows their scene controls. **Motion Capture Scene** provides a dedicated demo.
 
 **MOCAP CHARACTER SWAP** lists Rigged and Baked Animation imports from the shared model library.
+
+USDZ Viewer preserves independent part visibility when RealityKit flattens a geometry scope containing meshes with names reused in other branches.

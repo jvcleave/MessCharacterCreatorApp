@@ -46,3 +46,15 @@ The user also reported that their imported Human was missing from MOCAP CHARACTE
 - In an isolated library, the two-slot scene opened and could be reselected in USDZ Viewer. Frame entry, confidence, and part visibility worked there. The dedicated demo opened its four-slot sample, and the view model's direct-open entry point routed to USDZ Viewer. The result is in `Diagnostics/usdz-viewer-scenes.log`.
 - The mapped Baked Animation import appeared in MOCAP CHARACTER SWAP and took over at recording frame 570. Switching back preserved playback. A baked file imported from swap appeared in the shared Animated folder. The result is in `Diagnostics/shared-swap-library.log`.
 - `git diff --check` passed and the changed documentation links resolved.
+
+## Flattened geometry scopes
+
+An external static USDZ failed when RealityKit omitted an intermediate USD scope before each mesh. The shared importer read 947 authored paths and RealityKit loaded 947 drawables. Repeated mesh names across branches require matching within the surviving parent when the drawable path differs. Keep authored IDs for part visibility, preserve exact matching, and require a unique match in the parent branch.
+
+The milestone is complete when the reported asset imports through USDZ Viewer and repeated names can be toggled independently. Verify with a deterministic regression test and an isolated library. Keep the external export local.
+
+PartMaterials now tries the authored path first. A standalone mesh with a matching entity name can also resolve to the unique authored mesh with that name under its surviving parent. The regression test exercises repeated names in branches with similar prefixes.
+
+- The arm64 Debug app build passed using the command and cache above. The log is `flattened-usdz-scopes-build.log`.
+- `xcrun swift test --scratch-path "$HOME/Library/Caches/MessCharacterCreatorApp/player-266f/SwiftPM" --filter 'flattenedGeometryScopePreservesMeshIdentityWithinItsBranch|meshesSharingAMaterialHaveIndependentVisibility'` passed both tests. The log is `flattened-usdz-scopes-tests.log`.
+- The built player imported the reported export through the app view model into an isolated library. It exposed 947 authored parts and independently hid and restored the two checked meshes with the same name. The result is in `Diagnostics/flattened-usdz-import.log`.

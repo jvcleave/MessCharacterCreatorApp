@@ -1,7 +1,7 @@
 import AppKit
 import RealityKit
 
-/// Creator meshes may share a RealityKit ModelEntity. Resolve each drawable to its USD
+/// USD meshes may share a RealityKit ModelEntity. Resolve each drawable to its USD
 /// mesh once and, when needed, give shared material slots independent indices.
 @MainActor
 struct PartMaterials {
@@ -25,7 +25,13 @@ struct PartMaterials {
         var remapped = false
         let candidates = parts.filter { $0.id == rootPath || $0.id.hasPrefix(rootPath + "/") }
         for var model in contents.models {
-            let matches = candidates.filter { $0.id.split(separator: "/").last.map(String.init) == model.id }
+            let meshSuffix = "/" + model.id
+            var matches = candidates.filter { $0.id.hasSuffix(meshSuffix) }
+            if matches.isEmpty, contents.models.count == 1, rootPath.hasSuffix(meshSuffix) {
+                // RealityKit can omit a USD scope between a standalone mesh and its parent.
+                let parentPrefix = rootPath.dropLast(model.id.count)
+                matches = parts.filter { $0.id.hasPrefix(parentPrefix) && $0.id.hasSuffix(meshSuffix) }
+            }
             guard matches.count == 1, let owner = matches.first?.id else {
                 throw ExportPlayerError.invalid("Could not identify the exported mesh for " + model.id + ".")
             }

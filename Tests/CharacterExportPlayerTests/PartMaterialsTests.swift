@@ -31,3 +31,35 @@ import Testing
     #expect((restored.materials[left] as? PhysicallyBasedMaterial)?.triangleFillMode == .fill)
     #expect((restored.materials[right] as? PhysicallyBasedMaterial)?.triangleFillMode == .fill)
 }
+
+@MainActor
+@Test func flattenedGeometryScopePreservesMeshIdentityWithinItsBranch() throws {
+    let meshID = "Mesh22"
+    var part = MeshResource.Part(id: meshID, materialIndex: 0)
+    part.positions = MeshBuffers.Positions([.zero, [1, 0, 0], [0, 1, 0]])
+    part.triangleIndices = MeshBuffers.TriangleIndices([0, 1, 2])
+    var contents = MeshResource.Contents()
+    contents.models.insert(.init(id: meshID, parts: [part]))
+    contents.instances.insert(.init(id: meshID, model: meshID))
+    let mesh = try MeshResource.generate(from: contents)
+    let material = PhysicallyBasedMaterial()
+    let first = ModelEntity(mesh: mesh, materials: [material])
+    let second = ModelEntity(mesh: mesh, materials: [material])
+    let firstPath = "/World/Model1/Geom/Mesh22"
+    let secondPath = "/World/Model10/Geom/Mesh22"
+    let parts = [ExportPart(id: firstPath, name: meshID), ExportPart(id: secondPath, name: meshID)]
+
+    let firstBinding = try PartMaterials(
+        entity: first, component: #require(first.model), rootPath: "/World/Model1/Mesh22", parts: parts
+    )
+    let secondBinding = try PartMaterials(
+        entity: second, component: #require(second.model), rootPath: "/World/Model10/Mesh22", parts: parts
+    )
+    firstBinding.apply(hidden: [firstPath], wireframe: false)
+    secondBinding.apply(hidden: [firstPath], wireframe: false)
+
+    #expect(firstBinding.ids == [firstPath])
+    #expect(secondBinding.ids == [secondPath])
+    #expect(first.model?.materials.first is UnlitMaterial)
+    #expect(second.model?.materials.first is PhysicallyBasedMaterial)
+}
