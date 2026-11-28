@@ -4,6 +4,10 @@ import Observation
 
 @MainActor @Observable
 final class PlayerViewModel {
+    enum DisplayMode {
+        case shaded, wireframe, regionColors
+    }
+
     struct Row: Identifiable {
         let part: ExportPart
         var visible: Bool
@@ -45,7 +49,9 @@ final class PlayerViewModel {
     var loop = true
     private(set) var seconds: Double = 0
     private(set) var duration: Double = 0
-    private(set) var wireframe = false
+    private(set) var displayMode: DisplayMode = .shaded
+    private(set) var focusedRegion: String?
+    var materialRegions: [ExportMaterialRegion] { player?.materialRegions ?? [] }
     var sourceCamera = false {
         didSet { if sourceCamera != oldValue { updateViewportCamera?() } }
     }
@@ -198,7 +204,8 @@ final class PlayerViewModel {
         characters = motion == nil ? [] : [CharacterChoice(url: url, player: opened)]
         selectedCharacter = characters.first?.id
         selectedURL = url
-        wireframe = false
+        displayMode = .shaded
+        focusedRegion = nil
         mount(opened)
         sourceCamera = opened.hasSourceCamera
         resetView()
@@ -259,7 +266,7 @@ final class PlayerViewModel {
     }
 
     private func mount(_ opened: CharacterPlayer) {
-        opened.setWireframe(wireframe)
+        opened.setWireframe(displayMode == .wireframe)
         player = opened
         func rows(_ parts: [ExportPart]) -> [Row] {
             parts.map { Row(part: $0, visible: !opened.hiddenParts.contains($0.id)) }
@@ -316,9 +323,31 @@ final class PlayerViewModel {
         player?.setVisible(visible, partID: id)
     }
 
-    func setWireframe(_ value: Bool) {
-        wireframe = value
-        player?.setWireframe(value)
+    func setDisplayMode(_ mode: DisplayMode) {
+        guard let player, mode != displayMode else { return }
+        do {
+            switch mode {
+            case .shaded, .wireframe:
+                player.setWireframe(mode == .wireframe)
+            case .regionColors:
+                guard !materialRegions.isEmpty else { return }
+                try player.showRegionColors()
+            }
+            displayMode = mode
+            focusedRegion = nil
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    func toggleRegionFocus(_ id: String) {
+        let target = focusedRegion == id ? nil : id
+        do {
+            try player?.focusMaterialRegion(target)
+            focusedRegion = target
+        } catch {
+            errorMessage = error.localizedDescription
+        }
     }
 
     var frameNumber: Int? {

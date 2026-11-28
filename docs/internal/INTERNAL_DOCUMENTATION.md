@@ -13,6 +13,7 @@ Start with the [repository README](../../README.md) for the purpose of the app. 
 
 ## Handoffs
 
+- [USDZ Viewer Region Colors](handoffs/region-colors.md)
 - [Example navigation and AppFiles library](handoffs/example-library.md)
 - [Swift USDZ player implementation](handoffs/usdz-player.md)
 - [Unified USDZ Viewer](handoffs/unified-usdz-viewer.md)

@@ -15,12 +15,25 @@ struct PlayerInspector: View {
                 }
             }
             Section("Appearance") {
-                Picker("Display", selection: Binding(get: { model.wireframe }, set: { model.setWireframe($0) })) {
-                    Text("Shaded").tag(false)
-                    Text("Wireframe").tag(true)
+                Picker("Display", selection: Binding(get: { model.displayMode }, set: { model.setDisplayMode($0) })) {
+                    Text("Shaded").tag(PlayerViewModel.DisplayMode.shaded)
+                    Text("Wireframe").tag(PlayerViewModel.DisplayMode.wireframe)
+                    if !model.materialRegions.isEmpty {
+                        Text("REGION COLORS").tag(PlayerViewModel.DisplayMode.regionColors)
+                    }
                 }
                 .pickerStyle(.segmented)
+                .controlSize(model.materialRegions.isEmpty ? .regular : .small)
                 .labelsHidden()
+            }
+            if model.displayMode == .regionColors {
+                Section("Material Regions") {
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8, alignment: .leading), count: 2), spacing: 2) {
+                        ForEach(model.materialRegions) { region in
+                            regionKey(region)
+                        }
+                    }
+                }
             }
             Section("Camera") {
                 if model.player?.hasSourceCamera == true {
@@ -83,5 +96,33 @@ struct PlayerInspector: View {
             }
         }
         .formStyle(.grouped)
+    }
+
+    private func regionKey(_ region: ExportMaterialRegion) -> some View {
+        let color = region.color
+        let selected = model.focusedRegion == region.id
+        return Button {
+            model.toggleRegionFocus(region.id)
+        } label: {
+            HStack(spacing: 5) {
+                RoundedRectangle(cornerRadius: 2)
+                    .fill(Color(.sRGB, red: Double((color >> 16) & 255) / 255,
+                                green: Double((color >> 8) & 255) / 255, blue: Double(color & 255) / 255))
+                    .frame(width: 11, height: 11)
+                    .accessibilityHidden(true)
+                Text(region.name)
+                    .lineLimit(2)
+                Spacer(minLength: 0)
+                if selected {
+                    Image(systemName: "checkmark")
+                        .accessibilityHidden(true)
+                }
+            }
+            .font(.caption)
+            .frame(minHeight: 26)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }

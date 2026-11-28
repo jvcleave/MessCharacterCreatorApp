@@ -23,6 +23,7 @@ struct ExportAsset: Sendable {
     let camera: USDZCamera?
     let mappedSkeleton: USDZSkeleton?
     let captureScene: CaptureScene?
+    let regionColors: RegionColorsGeometry?
 
     @concurrent static func read(_ url: URL) async throws -> Self {
         let importer = USDZImporter(fileAccess: ExportFileAccess(), limits: .maps)
@@ -35,7 +36,8 @@ struct ExportAsset: Sendable {
             parts: parts,
             camera: result.cameras.first { $0.path == "/Human/SourceCamera" || $0.path == "/MocapScene/SourceCamera" },
             mappedSkeleton: result.skeletons["/Human/Rig"],
-            captureScene: try parts.contains { $0.id.hasPrefix("/MocapScene/") } ? CaptureScene.read(url, parts: parts) : nil
+            captureScene: try parts.contains { $0.id.hasPrefix("/MocapScene/") } ? CaptureScene.read(url, parts: parts) : nil,
+            regionColors: try RegionColorsGeometry.read(result)
         )
     }
 }

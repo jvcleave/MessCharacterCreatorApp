@@ -50,7 +50,8 @@ struct ContentView: View {
                     playerArea
                     if model.player != nil {
                         PlayerInspector(model: model, chooseRecording: { choose(.recording) })
-                            .frame(minWidth: 220, idealWidth: 260, maxWidth: 360)
+                            .frame(minWidth: model.materialRegions.isEmpty ? 220 : 280,
+                                   idealWidth: model.materialRegions.isEmpty ? 260 : 300, maxWidth: 360)
                     }
                 }
                 .task(id: example) { await model.observeLibrary(example) }

@@ -20,6 +20,11 @@ public final class CharacterPlayer {
     public private(set) var time: TimeInterval = 0
     public private(set) var hiddenParts: Set<String> = []
     public private(set) var isWireframe = false
+    public private(set) var isShowingRegionColors = false
+    /// Verified regions available for a single Human in its reference pose.
+    public var materialRegions: [ExportMaterialRegion] {
+        duration == 0 ? regionGeometry?.regions ?? [] : []
+    }
     public let referenceBounds: BoundingBox
     public private(set) var motionBounds: BoundingBox
     public var hasSourceCamera: Bool { recording != nil || sourceCamera != nil }
@@ -43,6 +48,9 @@ public final class CharacterPlayer {
     private let sourceCamera: USDZCamera?
     private let scopedURL: URL?
     private var surfaces: [PartMaterials] = []
+    private let regionGeometry: RegionColorsGeometry?
+    private let originalRootTransform: simd_float4x4
+    private var regionDisplay: RegionColorsDisplay?
     private var tracks: [Track] = []
 
     private struct Track {
@@ -80,6 +88,8 @@ public final class CharacterPlayer {
         self.sourceCamera = asset.camera
         self.mappedSkeleton = asset.mappedSkeleton
         self.scopedURL = scopedURL
+        self.regionGeometry = asset.regionColors
+        self.originalRootTransform = entity.transform.matrix
         let bounds = entity.visualBounds(relativeTo: entity)
         referenceBounds = bounds
         motionBounds = bounds
@@ -251,6 +261,7 @@ public final class CharacterPlayer {
         for track in tracks { track.controller.stop() }
         tracks.removeAll()
         self.rig = rig
+        if isShowingRegionColors { setWireframe(false) }
         recording = motion
         time = min(max(seconds, 0), motion.duration)
         duration = motion.duration
@@ -297,15 +308,49 @@ public final class CharacterPlayer {
     public func setVisible(_ visible: Bool, partID: String) {
         guard parts.contains(where: { $0.id == partID }) else { return }
         if visible { hiddenParts.remove(partID) } else { hiddenParts.insert(partID) }
-        for surface in surfaces where surface.ids.contains(partID) {
-            surface.apply(hidden: hiddenParts, wireframe: isWireframe)
-        }
+        applyAppearance(changedPart: partID)
     }
 
     public func setWireframe(_ enabled: Bool) {
-        guard isWireframe != enabled else { return }
+        guard isWireframe != enabled || isShowingRegionColors else { return }
         isWireframe = enabled
-        for surface in surfaces { surface.apply(hidden: hiddenParts, wireframe: enabled) }
+        isShowingRegionColors = false
+        applyAppearance()
+    }
+
+    /// Display the whole region map. Use setWireframe(false) to return to shaded appearance.
+    public func showRegionColors() throws {
+        guard !isShowingRegionColors, !materialRegions.isEmpty, let regionGeometry else { return }
+        if let regionDisplay {
+            try regionDisplay.focus(nil, in: regionGeometry)
+        } else {
+            let display = try RegionColorsDisplay(geometry: regionGeometry)
+            display.entity.transform = Transform(matrix: simd_inverse(originalRootTransform) * regionGeometry.worldTransform)
+            entity.addChild(display.entity)
+            regionDisplay = display
+        }
+        isWireframe = false
+        isShowingRegionColors = true
+        applyAppearance()
+    }
+
+    public func focusMaterialRegion(_ id: String?) throws {
+        guard isShowingRegionColors, let regionGeometry, let regionDisplay else { return }
+        if let id {
+            guard let index = regionGeometry.regions.firstIndex(where: { $0.id == id }) else { return }
+            try regionDisplay.focus(UInt32(index), in: regionGeometry)
+        } else {
+            try regionDisplay.focus(nil, in: regionGeometry)
+        }
+    }
+
+    private func applyAppearance(changedPart: String? = nil) {
+        let body = RegionColorsGeometry.bodyPath
+        let suppressed = isShowingRegionColors ? hiddenParts.union([body]) : hiddenParts
+        for surface in surfaces where changedPart.map(surface.ids.contains) ?? true {
+            surface.apply(hidden: suppressed, wireframe: isWireframe)
+        }
+        regionDisplay?.entity.isEnabled = isShowingRegionColors && !hiddenParts.contains(body)
     }
 
     public var followCenter: SIMD3<Float>? {

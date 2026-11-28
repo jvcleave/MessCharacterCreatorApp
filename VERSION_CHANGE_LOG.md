@@ -31,3 +31,5 @@ The model sidebar shows a spinner on the thumbnail of the model being opened or 
 USDZ imports show a preview and spinner under **Imported Models**. **MOCAP CHARACTER SWAP** saves readable imports and explains when a compatible rig is required for recorded playback.
 
 MOCAP SCENE playback offers Confidence and Bodies filters in USDZ Viewer and the Motion Capture Scene demo.
+
+**REGION COLORS** shows every verified material region on a Rigged USDZ together, with solid fills, shared outlines, and a selectable color key.
