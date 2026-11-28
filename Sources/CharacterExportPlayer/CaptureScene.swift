@@ -18,8 +18,11 @@ public struct CaptureScene: Sendable {
     let audio: Data?
 
     public func frame(at seconds: Double) -> Int {
-        guard seconds.isFinite else { return 0 }
-        return min(frameCount - 1, Int(floor(min(max(0, seconds), duration) * frameRate + 1e-8)))
+        guard seconds.isFinite, seconds > 0 else { return 0 }
+        if seconds >= duration { return frameCount - 1 }
+        // Compare in seconds so rounding the product cannot advance a frame early.
+        let nearest = Int((seconds * frameRate).rounded())
+        return Double(nearest) / frameRate > seconds ? nearest - 1 : nearest
     }
 
     /// The confidence is absent exactly when the slot has no detection.

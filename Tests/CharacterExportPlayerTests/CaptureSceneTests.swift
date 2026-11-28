@@ -48,6 +48,18 @@ func captureSceneReadsScoresAndValueBlocks(version: Int) throws {
     #expect(scene.confidence(of: slot.id, at: 2.0 / 30) == 0.2)
 }
 
+@Test func captureFrameChangesExactlyAtTheRecordedTime() {
+    let scene = CaptureScene(frameRate: 23.976, frameCount: 4320, slots: [], audio: nil)
+    for frame in 1..<scene.frameCount {
+        let boundary = Double(frame) / scene.frameRate
+        #expect(scene.frame(at: boundary.nextDown) == frame - 1)
+        #expect(scene.frame(at: boundary) == frame)
+        #expect(scene.frame(at: boundary.nextUp) == frame)
+    }
+    #expect(scene.frame(at: -1) == 0)
+    #expect(scene.frame(at: scene.duration + 1) == scene.frameCount - 1)
+}
+
 @Test func sceneFiltersUsePresentSlotsInBakedRankOrder() {
     let scene = CaptureScene(frameRate: 30, frameCount: 3, slots: [
         CaptureSlot(id: "first", number: 1, parts: [], confidence: [0.9, nil, 0]),

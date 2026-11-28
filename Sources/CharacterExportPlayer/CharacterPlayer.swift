@@ -14,6 +14,10 @@ public final class CharacterPlayer {
     private var audio: AVAudioPlayer?
     private var slotEntities: [String: Entity] = [:]
     private var sceneFrame: Int?
+    private var animationTime: TimeInterval {
+        if let captureScene, let sceneFrame { return Double(sceneFrame) / captureScene.frameRate }
+        return time
+    }
     private var sceneConfidenceCutoff: Float = 0
     private var sceneBodyLimit: Int
     public private(set) var duration: TimeInterval = 0
@@ -196,8 +200,14 @@ public final class CharacterPlayer {
             }
             return
         }
-        for track in tracks { track.controller.time = time }
-        updateSceneVisibility()
+        if let captureScene {
+            let frame = captureScene.frame(at: time)
+            guard frame != sceneFrame else { return }
+            sceneFrame = frame
+            updateSceneVisibility(captureScene, frame: frame)
+        }
+        let sampleTime = animationTime
+        for track in tracks { track.controller.time = sampleTime }
     }
 
     /// Show up to the requested number of baked slots with confidence above the cutoff.
@@ -209,15 +219,10 @@ public final class CharacterPlayer {
         guard cutoff != sceneConfidenceCutoff || limit != sceneBodyLimit else { return }
         sceneConfidenceCutoff = cutoff
         sceneBodyLimit = limit
-        sceneFrame = nil
-        updateSceneVisibility()
+        if let sceneFrame { updateSceneVisibility(captureScene, frame: sceneFrame) }
     }
 
-    private func updateSceneVisibility() {
-        guard let captureScene else { return }
-        let frame = captureScene.frame(at: time)
-        guard frame != sceneFrame else { return }
-        sceneFrame = frame
+    private func updateSceneVisibility(_ captureScene: CaptureScene, frame: Int) {
         let visible = captureScene.visibleSlotIDs(at: frame, confidenceCutoff: sceneConfidenceCutoff, bodyLimit: sceneBodyLimit)
         for (id, entity) in slotEntities {
             let enabled = visible.contains(id)
@@ -356,7 +361,7 @@ public final class CharacterPlayer {
     public var followCenter: SIMD3<Float>? {
         if recording != nil { return referenceBounds.center + rootOffset }
         guard tracks.count == 1, let track = tracks.first, !track.rootOffsets.isEmpty else { return nil }
-        let position = min(time / track.interval, Double(track.rootOffsets.count - 1))
+        let position = min(animationTime / track.interval, Double(track.rootOffsets.count - 1))
         let lower = Int(position)
         let first = track.rootOffsets[lower]
         let next = track.rootOffsets[min(lower + 1, track.rootOffsets.count - 1)]

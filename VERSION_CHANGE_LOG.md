@@ -35,3 +35,5 @@ MOCAP SCENE playback offers Confidence and Bodies filters in USDZ Viewer and the
 **REGION COLORS** shows every verified material region on a Rigged USDZ together, with solid fills, shared outlines, and a selectable color key.
 
 USDZ imports now run OpenUSD stage reads and teardown at the same priority as the native worker threads.
+
+MOCAP SCENE playback holds each recorded pose until the next capture frame. When two performers exchange body slots, their poses and visibility switch together. Follow Character uses the same recorded pose in single-slot scenes.
