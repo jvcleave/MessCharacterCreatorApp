@@ -1,6 +1,8 @@
-# View a rigged or animated Human in Swift
+# Open a USDZ export in Swift
 
-Open `MessCharacterExampleApp/MessCharacterExampleApp.xcodeproj` in Xcode 26.3 and run the **MessCharacterExampleApp** scheme on Apple silicon, macOS 15.8 or later. Choose **USDZ Viewer**, then select an included model or choose **Import USDZ…** (Command-O). Rigged and Baked Animation USDZs share the sidebar. A Baked Animation USDZ opens paused at its first frame with playback controls. A Rigged USDZ opens in its reference pose. Each window has its own player. You can also add the repository’s **CharacterExportPlayer** Swift package product to a macOS app.
+Open `MessCharacterExampleApp/MessCharacterExampleApp.xcodeproj` in Xcode 26.3 and run the **MessCharacterExampleApp** scheme on Apple silicon, macOS 15.8 or later. Choose **USDZ Viewer**, then select an included model or choose **Import USDZ…** (Command-O). Rigged, Baked Animation, and MOCAP SCENE USDZs share the sidebar. A Rigged USDZ opens in its reference pose. Baked Animation and MOCAP SCENE USDZs open paused at their first frame with playback controls. Each window has its own player. You can also add the repository’s **CharacterExportPlayer** Swift package product to a macOS app.
+
+When you open a MOCAP SCENE in **USDZ Viewer**, the inspector shows the body slots and the transport offers frame entry. The **Motion Capture Scene** demo opens the included scene to show these controls. [MOCAP SCENE guide](MOCAP_SCENE.md)
 
 ## Rigged USDZ
 

@@ -17,3 +17,7 @@ The home screen now offers four examples. **MOCAP CHARACTER SWAP** covers record
 **USDZ Viewer** combines the Rigged and Baked Animation examples in one sidebar. Baked Animation USDZs open paused with playback controls.
 
 Importing a MOCAP SCENE from **USDZ Viewer** opens the scene in **Motion Capture Scene**.
+
+**USDZ Viewer** now opens MOCAP SCENE exports in its own sidebar and shows their scene controls. **Motion Capture Scene** provides a dedicated demo.
+
+**MOCAP CHARACTER SWAP** lists Rigged and Baked Animation imports from the shared model library.

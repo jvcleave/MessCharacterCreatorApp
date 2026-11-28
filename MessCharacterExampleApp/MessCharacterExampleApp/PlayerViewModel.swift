@@ -127,24 +127,20 @@ final class PlayerViewModel {
         }
     }
 
-    func importModel(_ url: URL, detectExample: Bool = false) {
+    func importModel(_ url: URL, in viewer: PlayerExample? = nil) {
+        let destination = viewer ?? example ?? .usdz
         var stage = "Open source USDZ"
-        var viewer = detectExample ? nil : example
         load(logFailure: { [files] error in
-            await files.logImportFailure(error, stage: stage, viewer: viewer, url: url)
+            await files.logImportFailure(error, stage: stage, viewer: destination, url: url)
         }) { [weak self] in
             let candidate = try await CharacterPlayer.open(url)
             try Task.checkCancellation()
             guard let self else { return }
             let kind: ModelKind = candidate.captureScene != nil ? .scene : (candidate.duration > 0 ? .animated : .rigged)
-            let detected: PlayerExample = kind == .scene ? .scene : .usdz
-            let useDetectedViewer = detectExample || example == .usdz
-            let destination = useDetectedViewer ? detected : example ?? detected
-            viewer = destination
             stage = "Validate USDZ compatibility (detected \(kind.rawValue))"
             try validate(candidate, in: destination)
             stage = "Copy USDZ into the model library"
-            let item = try await files.importModel(url, kind: destination == .swap ? .rigged : kind)
+            let item = try await files.importModel(url, kind: kind)
             try Task.checkCancellation()
             stage = "Open the library copy of the USDZ"
             let opened = try await CharacterPlayer.open(item.url)
@@ -165,7 +161,7 @@ final class PlayerViewModel {
     private func validate(_ opened: CharacterPlayer, in example: PlayerExample) throws {
         let valid: Bool
         switch example {
-        case .usdz: valid = opened.captureScene == nil
+        case .usdz: return
         case .swap: valid = opened.supportsRecording
         case .scene: valid = opened.captureScene != nil
         }

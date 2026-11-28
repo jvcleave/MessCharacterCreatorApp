@@ -29,3 +29,20 @@ The home screen now derives three destinations from PlayerExample. AppFiles read
 ## Remaining issues
 
 The Xcode build and app view-model checks completed this milestone.
+
+## MOCAP SCENE support in USDZ Viewer
+
+The user directed that USDZ Viewer also open MOCAP SCENE exports. Motion Capture Scene remains a dedicated demo. Starting from `451aba4`, include the Scenes folder in USDZ Viewer, keep imports in the viewer that requested them, and open direct file URLs in USDZ Viewer.
+
+Completion requires opening the reported two-slot scene in USDZ Viewer with the scene inspector and transport, selecting it from the sidebar, and confirming the dedicated demo can still present its bundled scene. Use an isolated library for verification.
+
+AppFiles now enumerates all three library categories for USDZ Viewer. The importer keeps the requested viewer, and the app's direct file URL handler explicitly requests USDZ Viewer. The shared scene inspector and transport use the loaded scene metadata.
+
+The user also reported that their imported Human was missing from MOCAP CHARACTER SWAP. The existing copy is in Animated and carries a CoMotion joint map. The swap sidebar now reads Animated alongside Rigged. Imports from both viewers use the folder corresponding to the export's type.
+
+### Follow-up verification
+
+- The arm64 Debug app build passed using the command and cache above. The final build log is `shared-usdz-library-build.log`.
+- In an isolated library, the two-slot scene opened and could be reselected in USDZ Viewer. Frame entry, confidence, and part visibility worked there. The dedicated demo opened its four-slot sample, and the view model's direct-open entry point routed to USDZ Viewer. The result is in `Diagnostics/usdz-viewer-scenes.log`.
+- The mapped Baked Animation import appeared in MOCAP CHARACTER SWAP and took over at recording frame 570. Switching back preserved playback. A baked file imported from swap appeared in the shared Animated folder. The result is in `Diagnostics/shared-swap-library.log`.
+- `git diff --check` passed and the changed documentation links resolved.

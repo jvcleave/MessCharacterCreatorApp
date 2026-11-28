@@ -6,9 +6,9 @@ Run the **MessCharacterExampleApp** scheme from the [Xcode project](MessCharacte
 
 | Example | Swift guide |
 | --- | --- |
-| USDZ Viewer | [Inspect a Rigged USDZ](docs/guides/USDZ_VIEWERS.md#rigged-usdz) or [play Baked Animation](docs/guides/USDZ_VIEWERS.md#baked-animation-usdz) |
+| USDZ Viewer | [Inspect Rigged USDZs and play baked exports](docs/guides/USDZ_VIEWERS.md), including MOCAP SCENE |
 | MOCAP CHARACTER SWAP | [Switch characters at the current frame](docs/guides/RECORDED_MOTION.md#swap-characters) |
-| MOCAP SCENE USDZ | [Play body slots, inspect detections and synchronize audio](docs/guides/MOCAP_SCENE.md) |
+| Motion Capture Scene | [Demo body slots, detections and synchronized audio](docs/guides/MOCAP_SCENE.md) |
 
 Each viewer supports named part visibility, Shaded and Wireframe, and free camera controls. Recordings and exports with an embedded camera also offer **Source Camera**. Use **Open Recording…** to supply a different recording.
 
@@ -16,6 +16,6 @@ Each viewer supports named part visibility, Shaded and Wireframe, and free camer
 
 ## Model library
 
-On first use, AppFiles seeds five USDZs into the app’s Application Support directory under `MessCharacterExampleApp/Assets/Models` and installs `Recordings/frames.bin` beside the Models folder. **Show Models Folder** opens the writable library in Finder. **USDZ Viewer** lists both **Rigged** and **Animated** models. **MOCAP CHARACTER SWAP** lists **Rigged** models, and **Motion Capture Scene** lists **Scenes**. Loose USDZs at the top level appear in every viewer. The sidebar watches directory changes. Imports keep a local copy and give duplicate filenames a numeric suffix. A seed receipt preserves edits and deletions on later launches.
+On first use, AppFiles seeds five USDZs into the app’s Application Support directory under `MessCharacterExampleApp/Assets/Models` and installs `Recordings/frames.bin` beside the Models folder. **Show Models Folder** opens the writable library in Finder. **USDZ Viewer** lists **Rigged**, **Animated**, and **Scenes**. **MOCAP CHARACTER SWAP** lists **Rigged** and **Animated** models, and the **Motion Capture Scene** demo lists **Scenes**. Loose USDZs at the top level appear in every viewer. The sidebar watches directory changes. Imports keep a local copy and give duplicate filenames a numeric suffix. A seed receipt preserves edits and deletions on later launches.
 
 On the first import error, AppFiles creates `MessCharacterExampleApp/Logs/Import.log` in the app’s Application Support directory. The log records the time, viewer, failing step, source path when available, and error details.

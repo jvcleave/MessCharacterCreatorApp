@@ -83,7 +83,7 @@ struct ContentView: View {
             }
         }
         .onOpenURL { url in
-            if url.isFileURL, url.pathExtension.lowercased() == "usdz" { model.importModel(url, detectExample: true) }
+            if url.isFileURL, url.pathExtension.lowercased() == "usdz" { model.importModel(url, in: .usdz) }
         }
         .alert("Couldn’t Open Export", isPresented: Binding(
             get: { model.errorMessage != nil }, set: { if !$0 { model.errorMessage = nil } }

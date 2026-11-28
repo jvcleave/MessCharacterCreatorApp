@@ -1,6 +1,6 @@
 # Swift USDZ player examples
 
-**Status** — November 28, 2026. The macOS `MessCharacterExampleApp` target provides three viewer destinations using the `CharacterExportPlayer` package. **USDZ Viewer** covers the Rigged and Baked Animation examples below. See the [USDZ Viewer guide](../../guides/USDZ_VIEWERS.md), [recording and live swap](../../guides/RECORDED_MOTION.md), and [MOCAP SCENE viewer](../../guides/MOCAP_SCENE.md). [Verification handoff](../handoffs/usdz-player.md)
+**Status** — November 28, 2026. The macOS `MessCharacterExampleApp` target provides three viewer destinations using the `CharacterExportPlayer` package. **USDZ Viewer** opens Rigged, Baked Animation, and MOCAP SCENE exports. **Motion Capture Scene** demonstrates the scene controls with the included export. See the [USDZ Viewer guide](../../guides/USDZ_VIEWERS.md), [recording and live swap](../../guides/RECORDED_MOTION.md), and [MOCAP SCENE guide](../../guides/MOCAP_SCENE.md). [Verification handoff](../handoffs/usdz-player.md)
 
 A Swift developer should be able to open a Creator export in their own app, discover its parts, and control what is drawn while the character moves. Give each example a short, readable Swift entry point. Share the player, viewport, parts inspector, and camera controls. Each example should accept the same loose files a Creator user can share with another developer.
 

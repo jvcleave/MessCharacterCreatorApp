@@ -14,8 +14,8 @@ enum PlayerExample: String, CaseIterable, Identifiable {
     var id: Self { self }
     var modelKinds: [ModelKind] {
         switch self {
-        case .usdz: [.rigged, .animated]
-        case .swap: [.rigged]
+        case .usdz: ModelKind.allCases
+        case .swap: [.rigged, .animated]
         case .scene: [.scene]
         }
     }
