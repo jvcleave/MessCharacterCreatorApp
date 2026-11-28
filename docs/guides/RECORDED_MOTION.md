@@ -2,7 +2,7 @@
 
 ## Play a recording
 
-In **MessCharacterExampleApp**, choose **MOCAP CHARACTER SWAP** and select Parthena in the sidebar. The included recording loads automatically. Choose **Open Recording…** to use another take. The viewer opens in **Source Camera** at the recording’s aspect ratio. Press Space to play or pause. Drag the timeline to seek, toggle any named part, or switch between **Shaded** and **Wireframe**. Turn off Source Camera to orbit or enable **Follow Character**.
+In **MessCharacterExampleApp**, choose **MOCAP CHARACTER SWAP** and select Parthena in the sidebar. The included recording loads automatically. Choose **Open Recording…** to use another take. The viewer opens in **Source Camera** at the recording’s aspect ratio. Press Space to play or pause. Drag the timeline to seek, toggle any named part, or switch between **SHADED** and **WIREFRAME**. Turn off Source Camera to orbit or enable **Follow Character**.
 
 In your own macOS app, pass the two file-picker URLs and a RealityKit anchor to this function. Retain the returned player while it is mounted.
 

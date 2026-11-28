@@ -6,9 +6,9 @@ When you open a MOCAP SCENE in **USDZ Viewer**, the inspector shows the body slo
 
 ## Rigged USDZ
 
-Open Parthena. In **Parts**, uncheck **Tank top 01** and orbit with a drag. Switch to **Wireframe**, then return to **Shaded** and check the top to restore its original material. Use the scroll wheel to zoom and Shift-scroll to lift the view. **Frame All** restores the fit and **Reset View** also restores the opening angle.
+Open Parthena. In **Parts**, uncheck **Tank top 01** and orbit with a drag. Switch to **WIREFRAME**, then return to **SHADED** and check the top to restore its original material. Use the scroll wheel to zoom and Shift-scroll to lift the view. **Frame All** restores the fit and **Reset View** also restores the opening angle.
 
-Select **REGION COLORS** beside **Wireframe** to see all 22 of Parthena’s material regions in solid colors with outlined boundaries. Use the **Material Regions** key to match names to colors. Choose a name to emphasize its outline, then choose it again to clear the emphasis. Orbit to see the back, or use **Parts** to reveal areas covered by accessories. Select **Shaded** to restore the imported appearance. The mode is available on Rigged USDZs with verified Creator body regions. [USDZ material regions specification](specifications/EXPORT_FORMATS.md#usdz-material-regions)
+Select **REGION COLORS** beside **WIREFRAME** to see all 22 of Parthena’s material regions in solid colors with outlined boundaries. Use the **Material Regions** key to match names to colors. Choose a name to emphasize its outline, then choose it again to clear the emphasis. Orbit to see the back, or use **Parts** to reveal areas covered by accessories. Select **SHADED** to restore the imported appearance. The mode is available on Rigged USDZs with verified Creator body regions. [USDZ material regions specification](specifications/EXPORT_FORMATS.md#usdz-material-regions)
 
 The package returns the original mesh path and display name for each part. Keep the player alive while its entity is mounted. This example accepts the file URL from your picker and an anchor already attached to your RealityKit scene.
 

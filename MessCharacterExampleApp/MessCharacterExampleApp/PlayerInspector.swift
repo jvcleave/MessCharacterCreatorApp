@@ -16,8 +16,8 @@ struct PlayerInspector: View {
             }
             Section("Appearance") {
                 Picker("Display", selection: Binding(get: { model.displayMode }, set: { model.setDisplayMode($0) })) {
-                    Text("Shaded").tag(PlayerViewModel.DisplayMode.shaded)
-                    Text("Wireframe").tag(PlayerViewModel.DisplayMode.wireframe)
+                    Text("SHADED").accessibilityLabel("Shaded").tag(PlayerViewModel.DisplayMode.shaded)
+                    Text("WIREFRAME").accessibilityLabel("Wireframe").tag(PlayerViewModel.DisplayMode.wireframe)
                     if !model.materialRegions.isEmpty {
                         Text("REGION COLORS").tag(PlayerViewModel.DisplayMode.regionColors)
                     }
