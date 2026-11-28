@@ -7,24 +7,22 @@ enum ModelKind: String, CaseIterable, Sendable {
 }
 
 enum PlayerExample: String, CaseIterable, Identifiable {
-    case still = "Static Viewer"
-    case baked = "Baked Animation Viewer"
+    case usdz = "USDZ Viewer"
     case swap = "MOCAP CHARACTER SWAP"
     case scene = "Motion Capture Scene"
 
     var id: Self { self }
-    var kind: ModelKind {
+    var modelKinds: [ModelKind] {
         switch self {
-        case .baked: .animated
-        case .scene: .scene
-        default: .rigged
+        case .usdz: [.rigged, .animated]
+        case .swap: [.rigged]
+        case .scene: [.scene]
         }
     }
 }
 
 struct LibraryModel: Identifiable, Equatable, Sendable {
     let url: URL
-    let kind: ModelKind
     let shipped: Bool
     var modified: Date?
     var byteCount: Int?
@@ -117,16 +115,17 @@ actor AppFiles {
         }
     }
 
-    func models(for kind: ModelKind) throws -> [LibraryModel] {
+    func models(for kinds: [ModelKind]) throws -> [LibraryModel] {
         try prepare()
+        let folders = kinds.map { imported.appending(path: $0.rawValue) } + [imported]
         var result: [LibraryModel] = []
-        for folder in [imported.appending(path: kind.rawValue), imported] {
+        for folder in folders {
             let urls = try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.isRegularFileKey, .contentModificationDateKey, .fileSizeKey], options: .skipsHiddenFiles)
             for url in urls.sorted(by: { $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedAscending })
                 where url.pathExtension.lowercased() == "usdz" {
                 let values = try url.resourceValues(forKeys: [.isRegularFileKey, .contentModificationDateKey, .fileSizeKey])
                 if values.isRegularFile == true {
-                    result.append(LibraryModel(url: url, kind: kind, shipped: shippedPaths.contains(url.standardizedFileURL),
+                    result.append(LibraryModel(url: url, shipped: shippedPaths.contains(url.standardizedFileURL),
                                                modified: values.contentModificationDate, byteCount: values.fileSize))
                 }
             }
@@ -179,6 +178,6 @@ actor AppFiles {
             target = folder.appending(path: source.deletingPathExtension().lastPathComponent + " (\(count)).usdz")
         }
         try FileManager.default.moveItem(at: stage, to: target)
-        return LibraryModel(url: target, kind: kind, shipped: false)
+        return LibraryModel(url: target, shipped: false)
     }
 }

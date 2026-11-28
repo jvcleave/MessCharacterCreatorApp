@@ -9,11 +9,12 @@ Start with the [repository README](../../README.md) for the purpose of the app. 
 
 ## Active plans
 
-- [Swift USDZ player examples](todos/USDZ_PLAYER_EXAMPLES_PLAN.md) covers the four examples, shared controls, sample exports, and acceptance checks.
+- [Swift USDZ player examples](todos/USDZ_PLAYER_EXAMPLES_PLAN.md) covers the supported exports, shared controls, sample exports, and acceptance checks.
 
 ## Handoffs
 
 - [Example navigation and AppFiles library](handoffs/example-library.md)
 - [Swift USDZ player implementation](handoffs/usdz-player.md)
+- [Unified USDZ Viewer](handoffs/unified-usdz-viewer.md)
 
 Use the [recovery workflow](handoffs/README.md) and [handoff template](handoffs/TEMPLATE.md) when starting substantial implementation work.

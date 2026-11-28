@@ -13,3 +13,5 @@ Free-camera edits now update the viewport immediately while a baked animation is
 Included and imported USDZs now show Quick Look thumbnails beside their names in the model sidebar.
 
 The home screen now offers four examples. **MOCAP CHARACTER SWAP** covers recorded playback and switching Humans.
+
+**USDZ Viewer** combines the Rigged and Baked Animation examples in one sidebar. Baked Animation USDZs open paused with playback controls.

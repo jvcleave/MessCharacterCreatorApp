@@ -79,7 +79,7 @@ final class PlayerViewModel {
             let changes = try await files.changes()
             var initial = true
             for await _ in changes {
-                let items = try await files.models(for: destination.kind)
+                let items = try await files.models(for: destination.modelKinds)
                 try Task.checkCancellation()
                 guard example == destination else { return }
                 library = items
@@ -136,13 +136,14 @@ final class PlayerViewModel {
             let candidate = try await CharacterPlayer.open(url)
             try Task.checkCancellation()
             guard let self else { return }
-            let detected: PlayerExample = candidate.captureScene != nil ? .scene : (candidate.duration > 0 ? .baked : .still)
+            let kind: ModelKind = candidate.captureScene != nil ? .scene : (candidate.duration > 0 ? .animated : .rigged)
+            let detected: PlayerExample = kind == .scene ? .scene : .usdz
             let destination = detectExample ? detected : example ?? detected
             viewer = destination
-            stage = "Validate USDZ compatibility (detected \(detected.rawValue))"
+            stage = "Validate USDZ compatibility (detected \(kind.rawValue))"
             try validate(candidate, in: destination)
             stage = "Copy USDZ into the model library"
-            let item = try await files.importModel(url, kind: destination.kind)
+            let item = try await files.importModel(url, kind: destination == .swap ? .rigged : kind)
             try Task.checkCancellation()
             stage = "Open the library copy of the USDZ"
             let opened = try await CharacterPlayer.open(item.url)
@@ -163,8 +164,7 @@ final class PlayerViewModel {
     private func validate(_ opened: CharacterPlayer, in example: PlayerExample) throws {
         let valid: Bool
         switch example {
-        case .still: valid = opened.captureScene == nil && opened.duration == 0
-        case .baked: valid = opened.captureScene == nil && opened.duration > 0
+        case .usdz: valid = opened.captureScene == nil
         case .swap: valid = opened.supportsRecording
         case .scene: valid = opened.captureScene != nil
         }
