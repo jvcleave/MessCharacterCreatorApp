@@ -1,4 +1,5 @@
 import AppKit
+import AVFAudio
 import MessUSDZImportKit
 import RealityKit
 
@@ -8,14 +9,35 @@ public final class CharacterPlayer {
     public let entity: Entity
     public let name: String
     public let parts: [ExportPart]
+    public let captureScene: CaptureScene?
+    public var hasSourceAudio: Bool { audio != nil }
+    private var audio: AVAudioPlayer?
+    private var slotEntities: [String: Entity] = [:]
+    private var sceneFrame: Int?
     public private(set) var duration: TimeInterval = 0
     public private(set) var time: TimeInterval = 0
     public private(set) var hiddenParts: Set<String> = []
     public private(set) var isWireframe = false
     public let referenceBounds: BoundingBox
     public private(set) var motionBounds: BoundingBox
-    public var hasSourceCamera: Bool { sourceCamera != nil }
-    public var sourceAspectRatio: Float? { sourceCamera?.aspectRatio }
+    public var hasSourceCamera: Bool { recording != nil || sourceCamera != nil }
+    public var sourceAspectRatio: Float? {
+        if let recording { return Float(recording.resolution.x) / Float(recording.resolution.y) }
+        return sourceCamera?.aspectRatio
+    }
+    public var supportsRecording: Bool { mappedSkeleton != nil && recordingModel != nil }
+    public private(set) var recording: RecordedMotion?
+    public private(set) var displayedRecordingFrame: Int?
+    private let mappedSkeleton: USDZSkeleton?
+    private weak var recordingModel: ModelEntity?
+    private var rig: RecordedRig?
+    private var rootOffset = SIMD3<Float>.zero
+    private var nextFrame: Int?
+    private var sampling: Task<Void, Never>?
+    public var didPresentRecordingFrame: (@MainActor () -> Void)?
+    private var recordingGeneration = UUID()
+    private var replacementRequest = UUID()
+    private var exactSeekRequest: UUID?
     private let sourceCamera: USDZCamera?
     private let scopedURL: URL?
     private var surfaces: [PartMaterials] = []
@@ -51,7 +73,9 @@ public final class CharacterPlayer {
         self.entity = entity
         self.name = asset.name
         self.parts = asset.parts
+        self.captureScene = asset.captureScene
         self.sourceCamera = asset.camera
+        self.mappedSkeleton = asset.mappedSkeleton
         self.scopedURL = scopedURL
         let bounds = entity.visualBounds(relativeTo: entity)
         referenceBounds = bounds
@@ -70,7 +94,12 @@ public final class CharacterPlayer {
             for child in node.children {
                 pending.append((child, path + "/" + child.name))
             }
+            // The host owns the viewport camera. Preserve the exported lens and transform in sourceCamera.
+            node.components.remove(PerspectiveCameraComponent.self)
+            node.components.remove(OrthographicCameraComponent.self)
+            if captureScene?.slots.contains(where: { $0.id == path }) == true { slotEntities[path] = node }
             guard let model = node as? ModelEntity, let component = model.model else { continue }
+            if path == "/Human" { recordingModel = model }
             let binding = try PartMaterials(entity: model, component: component, rootPath: path, parts: parts)
             matched.formUnion(binding.ids)
             surfaces.append(binding)
@@ -92,6 +121,14 @@ public final class CharacterPlayer {
             motionBounds.formUnion(BoundingBox(min: referenceBounds.min + minimum, max: referenceBounds.max + maximum))
             tracks.append(Track(controller: controller, rootOffsets: offsets, interval: Double(animation.frameInterval)))
             duration = max(duration, length)
+        }
+        if let captureScene {
+            guard slotEntities.count == captureScene.slots.count, tracks.count == captureScene.slots.count else {
+                throw ExportPlayerError.invalid("The scene does not have one playable rig for each body slot.")
+            }
+            duration = captureScene.duration
+            if let data = captureScene.audio { audio = try AVAudioPlayer(data: data) }
+            seek(to: 0)
         }
         guard matched == Set(parts.map(\.id)) else {
             throw ExportPlayerError.invalid("Some USD mesh parts could not be matched to drawable geometry.")
@@ -123,8 +160,118 @@ public final class CharacterPlayer {
 
     public func seek(to seconds: TimeInterval) {
         guard seconds.isFinite else { return }
+        exactSeekRequest = nil
         time = min(max(seconds, 0), duration)
+        if let recording, let rig {
+            let frame = recording.frame(at: time)
+            if sampling == nil, frame == displayedRecordingFrame { return }
+            nextFrame = frame
+            guard sampling == nil else { return }
+            let generation = recordingGeneration
+            sampling = Task { [weak self] in
+                defer {
+                    if self?.recordingGeneration == generation { self?.sampling = nil }
+                }
+                while let frame = self?.nextFrame, !Task.isCancelled {
+                    self?.nextFrame = nil
+                    if self?.displayedRecordingFrame == frame { continue }
+                    guard let pose = try? await rig.pose(for: recording, frame: frame),
+                          !Task.isCancelled, self?.recordingGeneration == generation else { return }
+                    if let newer = self?.nextFrame, newer != frame { continue }
+                    self?.apply(pose, frame: frame)
+                }
+            }
+            return
+        }
         for track in tracks { track.controller.time = time }
+        if let captureScene {
+            let frame = captureScene.frame(at: time)
+            guard frame != sceneFrame else { return }
+            sceneFrame = frame
+            for slot in captureScene.slots {
+                let present = slot.confidence[frame] != nil
+                if let entity = slotEntities[slot.id], entity.isEnabled != present { entity.isEnabled = present }
+            }
+        }
+    }
+
+    /// Synchronize optional packaged sound to the same clock after seeking or changing transport.
+    public func synchronizeAudio(playing: Bool, discontinuity: Bool = false) {
+        guard let audio else { return }
+        guard playing, time < audio.duration else {
+            if audio.isPlaying { audio.pause() }
+            audio.currentTime = min(time, audio.duration)
+            return
+        }
+        if discontinuity || !audio.isPlaying || abs(audio.currentTime - time) > 0.12 { audio.currentTime = time }
+        if !audio.isPlaying { audio.play() }
+    }
+
+    /// Prepare the replacement pose before changing the active performance.
+    public func useRecording(_ motion: RecordedMotion, at seconds: Double = 0) async throws {
+        guard seconds.isFinite, let skeleton = mappedSkeleton, let model = recordingModel,
+              let meshRig = model.model?.mesh.contents.skeletons.first,
+              meshRig.joints.count == skeleton.joints.count,
+              model.jointNames == meshRig.joints.map(\.name) else {
+            throw ExportPlayerError.invalid("Open a single mapped Rigged USDZ before adding a recording.")
+        }
+        for (usd, drawable) in zip(skeleton.joints, meshRig.joints) {
+            guard usd.parent == drawable.parentIndex, (0..<4).allSatisfy({
+                simd_distance(usd.inverseBindTransform[$0], drawable.inverseBindPoseMatrix[$0]) < 0.001
+            }) else { throw ExportPlayerError.invalid("The drawable joint order differs from the USD rig.") }
+        }
+        let request = UUID()
+        replacementRequest = request
+        let rig = try RecordedRig(skeleton)
+        let frame = motion.frame(at: seconds)
+        let pose = try await rig.pose(for: motion, frame: frame)
+        try Task.checkCancellation()
+        guard replacementRequest == request else { throw CancellationError() }
+        invalidatePendingPose()
+        for track in tracks { track.controller.stop() }
+        tracks.removeAll()
+        self.rig = rig
+        recording = motion
+        time = min(max(seconds, 0), motion.duration)
+        duration = motion.duration
+        let pelvis = rig.reference[rig.pelvis].columns.3
+        let referencePelvis = SIMD3(pelvis.x, pelvis.y, pelvis.z)
+        motionBounds = referenceBounds
+        motionBounds.formUnion(BoundingBox(min: referenceBounds.min + motion.pelvisMinimum - referencePelvis,
+                                           max: referenceBounds.max + motion.pelvisMaximum - referencePelvis))
+        apply(pose, frame: frame)
+    }
+
+    /// Await the exact recording frame before mounting a prepared replacement character.
+    public func seekRecording(to seconds: Double) async throws {
+        guard let recording, let rig, seconds.isFinite else {
+            throw ExportPlayerError.invalid("Attach a recording before selecting its frame.")
+        }
+        invalidatePendingPose()
+        let request = UUID()
+        exactSeekRequest = request
+        let frame = recording.frame(at: seconds)
+        let pose = try await rig.pose(for: recording, frame: frame)
+        try Task.checkCancellation()
+        guard exactSeekRequest == request else { throw CancellationError() }
+        exactSeekRequest = nil
+        time = min(max(seconds, 0), duration)
+        apply(pose, frame: frame)
+    }
+
+    private func invalidatePendingPose() {
+        exactSeekRequest = nil
+        sampling?.cancel()
+        sampling = nil
+        nextFrame = nil
+        recordingGeneration = UUID()
+    }
+
+    private func apply(_ pose: RecordedRig.Pose, frame: Int) {
+        recordingModel?.jointTransforms = pose.joints
+        displayedRecordingFrame = frame
+        rootOffset = pose.rootOffset
+        didPresentRecordingFrame?()
     }
 
     public func setVisible(_ visible: Bool, partID: String) {
@@ -142,6 +289,7 @@ public final class CharacterPlayer {
     }
 
     public var followCenter: SIMD3<Float>? {
+        if recording != nil { return referenceBounds.center + rootOffset }
         guard tracks.count == 1, let track = tracks.first, !track.rootOffsets.isEmpty else { return nil }
         let position = min(time / track.interval, Double(track.rootOffsets.count - 1))
         let lower = Int(position)
@@ -152,6 +300,18 @@ public final class CharacterPlayer {
 
     /// Keep the viewport at sourceAspectRatio to preserve the recorded projection.
     public func applySourceCamera(to camera: Entity) {
+        if let recording {
+            let size = SIMD2<Float>(recording.resolution)
+            var lens = PerspectiveCameraComponent()
+            lens.fieldOfViewOrientation = .vertical
+            lens.fieldOfViewInDegrees = 2 * atan(size.y / (4 * max(size.x, size.y))) * 180 / .pi
+            lens.near = 0.01
+            lens.far = 1_000_000
+            camera.components.remove(OrthographicCameraComponent.self)
+            camera.components.set(lens)
+            camera.setTransformMatrix(Transform(translation: -recording.origin).matrix, relativeTo: entity.parent)
+            return
+        }
         guard let sourceCamera else { return }
         if case .perspective(let fov) = sourceCamera.projection {
             var lens = PerspectiveCameraComponent()
@@ -166,8 +326,10 @@ public final class CharacterPlayer {
     }
 
     isolated deinit {
+        sampling?.cancel()
         for track in tracks { track.controller.stop() }
         entity.removeFromParent()
+        audio?.stop()
         scopedURL?.stopAccessingSecurityScopedResource()
     }
 }

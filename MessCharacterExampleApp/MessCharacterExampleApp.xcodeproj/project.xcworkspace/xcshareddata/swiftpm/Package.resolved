@@ -2,6 +2,14 @@
   "originHash" : "131fa31e3bbb41b66f7ac10c93ca6d11404305852958a1e262404193fb6af299",
   "pins" : [
     {
+      "identity" : "cmcapturekit",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/jvcleave/CMCaptureKit.git",
+      "state" : {
+        "revision" : "05a3d740602fd695632dca82b07513bc35bf93fc"
+      }
+    },
+    {
       "identity" : "messusdzimportkit",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/jvcleave/MessUSDZImportKIt.git",

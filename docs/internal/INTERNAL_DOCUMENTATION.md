@@ -5,7 +5,7 @@ Start with the [repository README](../../README.md) for the purpose of the app. 
 ## Architecture
 
 - [Player implementation guidance](architecture/IMPLEMENTATION_GUIDANCE.md) covers SwiftUI, engine ownership, playback scheduling, and renderer lifetime.
-- [Export format references](../guides/EXPORT_FORMATS.md) link the producer contracts used by the examples.
+- [Export format references](../guides/EXPORT_FORMATS.md) index the versioned producer specifications published with the Swift examples.
 
 ## Active plans
 

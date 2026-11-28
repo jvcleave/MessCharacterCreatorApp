@@ -21,17 +21,21 @@ struct ExportAsset: Sendable {
     let name: String
     let parts: [ExportPart]
     let camera: USDZCamera?
+    let mappedSkeleton: USDZSkeleton?
+    let captureScene: CaptureScene?
 
     @concurrent static func read(_ url: URL) async throws -> Self {
         let importer = USDZImporter(fileAccess: ExportFileAccess(), limits: .maps)
-        let result = try await importer.importFile(url, loadTextureImages: false, includeCameras: true)
+        let result = try await importer.importFile(url, loadTextureImages: false, includeMappedSkeletons: true, includeCameras: true)
         try Task.checkCancellation()
         let parts = result.nodes.filter { !$0.parts.isEmpty }.map { ExportPart(id: $0.sourcePath, name: $0.name) }
         guard !parts.isEmpty else { throw ExportPlayerError.invalid("The export has no readable mesh parts.") }
         return ExportAsset(
             name: result.defaultPrimDisplayName ?? url.deletingPathExtension().lastPathComponent,
             parts: parts,
-            camera: result.cameras.first { $0.path == "/Human/SourceCamera" || $0.path == "/MocapScene/SourceCamera" }
+            camera: result.cameras.first { $0.path == "/Human/SourceCamera" || $0.path == "/MocapScene/SourceCamera" },
+            mappedSkeleton: result.skeletons["/Human/Rig"],
+            captureScene: try parts.contains { $0.id.hasPrefix("/MocapScene/") } ? CaptureScene.read(url, parts: parts) : nil
         )
     }
 }

@@ -20,15 +20,20 @@ struct PlayerViewport: NSViewRepresentable {
 
     func updateNSView(_ view: Viewport, context: Context) {
         if view.mounted !== player {
+            view.mounted?.didPresentRecordingFrame = nil
             view.mounted?.entity.removeFromParent()
             view.mounted = player
             view.stage.addChild(player.entity)
+            player.didPresentRecordingFrame = { [weak view] in
+                if view?.controls?.follow == true { view?.updateCamera() }
+            }
         }
         view.updateCamera()
     }
 
     static func dismantleNSView(_ view: Viewport, coordinator: ()) {
         view.mounted?.entity.removeFromParent()
+        view.mounted?.didPresentRecordingFrame = nil
         view.mounted = nil
         view.stage.removeFromParent()
         view.scene.anchors.removeAll()
@@ -55,14 +60,18 @@ struct PlayerViewport: NSViewRepresentable {
             let frame = follows ? mounted.referenceBounds : mounted.motionBounds
             let center = follows ? mounted.followCenter ?? frame.center : frame.center
             let radius = max(simd_length(frame.extents) * 0.5, 0.001)
-            let target = center + SIMD3(0, Float(controls.lift) * radius, 0)
+            let target = center + SIMD3(0, Float(controls.lift) * frame.extents.y, 0)
             let yaw = Float(controls.yaw * .pi / 180)
             let tilt = Float(controls.tilt * .pi / 180)
             let direction = SIMD3(sin(yaw) * cos(tilt), sin(tilt), -cos(yaw) * cos(tilt))
             var projection = OrthographicCameraComponent()
             projection.scaleDirection = .vertical
             let aspect = Float(bounds.width / bounds.height)
-            projection.scale = radius / (min(aspect, 1) * 0.9 * Float(controls.zoom))
+            let half = frame.extents * 0.5
+            let width = abs(cos(yaw)) * half.x + abs(sin(yaw)) * half.z
+            let depth = abs(sin(yaw)) * half.x + abs(cos(yaw)) * half.z
+            let height = abs(cos(tilt)) * half.y + abs(sin(tilt)) * depth
+            projection.scale = max(width / aspect, height, 0.001) / (0.9 * Float(controls.zoom))
             projection.near = max(radius * 0.01, 0.0001)
             projection.far = radius * 8
             camera.components.remove(PerspectiveCameraComponent.self)

@@ -1,10 +1,17 @@
 # MessCharacterCreatorApp
 
-Open a Creator Rigged or Baked Animation USDZ in a native macOS viewer. Inspect the named meshes, toggle parts, switch to wireframe, and control playback and the camera. The example app consumes the reusable `CharacterExportPlayer` Swift package.
+Render a MessCharacterCreator export in your own Swift app with the `CharacterExportPlayer` package. The native macOS example app, **MessCharacterExampleApp**, uses the same public API for all five examples.
 
-Run the **MessCharacterExampleApp** scheme from the [Xcode project](MessCharacterExampleApp/MessCharacterExampleApp.xcodeproj) on Apple silicon with Xcode 26.3 and macOS 15.8 or later. Choose **Open USDZ…** to use a local export.
+Run the **MessCharacterExampleApp** scheme from the [Xcode project](MessCharacterExampleApp/MessCharacterExampleApp.xcodeproj) on Apple silicon with Xcode 26.3 and macOS 15.8 or later. Choose **Open USDZ…** and select a local export. A mapped Human also offers **Open Recording…**, followed by **Add Character…**.
 
-- [Rigged and baked USDZ viewers in Swift](docs/guides/USDZ_VIEWERS.md)
-- [USDZ player examples plan](docs/internal/todos/USDZ_PLAYER_EXAMPLES_PLAN.md)
-- [Creator export format references](docs/guides/EXPORT_FORMATS.md)
-- [Internal documentation](docs/internal/INTERNAL_DOCUMENTATION.md)
+| Example | Swift guide |
+| --- | --- |
+| Rigged USDZ | [Open a Human and toggle its parts](docs/guides/USDZ_VIEWERS.md#rigged-usdz) |
+| Baked Animation USDZ | [Play embedded motion](docs/guides/USDZ_VIEWERS.md#baked-animation-usdz) |
+| Rigged USDZ with `frames.bin` | [Drive a Human with a recording](docs/guides/RECORDED_MOTION.md#play-a-recording) |
+| Swap two Humans on one recording | [Switch characters at the current frame](docs/guides/RECORDED_MOTION.md#swap-characters) |
+| MOCAP SCENE USDZ | [Play body slots, inspect detections and synchronize audio](docs/guides/MOCAP_SCENE.md) |
+
+Each viewer supports named part visibility, Shaded and Wireframe, and free camera controls. Recordings and exports with an embedded camera also offer **Source Camera**. Choose your own files using the picker.
+
+[Published export specifications](docs/guides/EXPORT_FORMATS.md) · [Player plan and sample inventory](docs/internal/todos/USDZ_PLAYER_EXAMPLES_PLAN.md) · [Internal documentation](docs/internal/INTERNAL_DOCUMENTATION.md)

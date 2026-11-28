@@ -1,0 +1,35 @@
+# Play a MOCAP SCENE USDZ
+
+In Creator’s Motion Capture Session, choose **Actions → Export → Export USD Scene**. Open the resulting USDZ with **Open USDZ…** in MessCharacterExampleApp. The viewer opens in **Source Camera** when present. Play or scrub the shared timeline. Each **Body Slot** lists the meshes belonging to that slot and shows its detection confidence or **Absent** at the displayed time.
+
+For the supplied four-body scene, hide **Skeleton** in **Body Slot 4**. Enter **54**, **55**, then **62** in the **Frame** field, pressing Return after each. The slot disappears at frame 55 and returns at frame 62 with its Skeleton still hidden. Another slot’s Skeleton remains visible. Change **Shaded** to **Wireframe** or turn off **Source Camera** while playing to inspect the scene.
+
+```swift
+import CharacterExportPlayer
+import Foundation
+import RealityKit
+
+@MainActor
+func showScene(_ url: URL, on anchor: AnchorEntity) async throws -> CharacterPlayer {
+    let player = try await CharacterPlayer.open(url)
+    guard let scene = player.captureScene else {
+        throw ExportPlayerError.invalid("Choose a MOCAP SCENE USDZ.")
+    }
+    anchor.addChild(player.entity)
+    player.seek(to: 62 / scene.frameRate)
+    for slot in scene.slots {
+        let confidence = scene.confidence(of: slot.id, at: player.time)
+        print(slot.number, confidence as Any, slot.parts.map(\.name))
+        if slot.number == 4, let anatomy = slot.parts.first(where: { $0.name == "Skeleton" }) {
+            player.setVisible(false, partID: anatomy.id)
+        }
+    }
+    return player
+}
+```
+
+Use the slot’s USD path as its identity. In a detector-only capture a slot follows confidence rank, so the person occupying it can change between frames. Each slot’s part overrides persist while that slot is absent. [Scene specification](specifications/MOCAP_SCENE_EXPORT_SPEC.md)
+
+## Transport and source audio
+
+Drive all slots from one clock. After each `player.seek(to: seconds)`, call `player.synchronizeAudio(playing: isPlaying)`. Pass `discontinuity: true` when starting playback, scrubbing, or wrapping around the loop. On pause, call `player.synchronizeAudio(playing: false)`. The audio stops at its own end if the recording continues. `player.hasSourceAudio` reports whether the export includes the packaged soundtrack. The same transport works on silent scenes. [App transport](../../MessCharacterExampleApp/MessCharacterExampleApp/PlayerViewModel.swift)

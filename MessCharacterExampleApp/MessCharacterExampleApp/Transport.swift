@@ -4,6 +4,7 @@ import SwiftUI
 struct Transport: View {
     @Bindable var model: PlayerViewModel
     let duration: Double
+    @FocusState private var editingFrame: Bool
 
     var body: some View {
         HStack(spacing: 12) {
@@ -16,6 +17,21 @@ struct Transport: View {
                 .accessibilityLabel("Playback time")
             Text(model.seconds.formatted(.number.precision(.fractionLength(1))) + " s")
                 .monospacedDigit()
+            if model.frameNumber != nil {
+                LabeledContent("Frame") {
+                    TextField("Frame", value: Binding(get: { model.frameNumber ?? 0 }, set: { model.seekFrame($0) }),
+                              format: .number.grouping(.never))
+                        .labelsHidden()
+                        .monospacedDigit()
+                        .frame(width: 52)
+                        .focused($editingFrame)
+                        .onSubmit { editingFrame = false }
+                }
+                .fixedSize()
+                .onChange(of: editingFrame) { _, editing in
+                    if editing { model.pause() }
+                }
+            }
             Toggle("Loop", isOn: $model.loop)
         }
     }

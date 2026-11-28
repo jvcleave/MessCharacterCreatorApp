@@ -10,13 +10,29 @@ final class PlayerViewModel {
         var id: String { part.id }
     }
 
+    struct CharacterChoice: Identifiable {
+        let id = UUID()
+        let player: CharacterPlayer
+    }
+
+    struct PartGroup: Identifiable {
+        let id: String
+        let number: Int?
+        var rows: [Row]
+    }
+
     private(set) var player: CharacterPlayer?
-    private(set) var rows: [Row] = []
+    private(set) var characters: [CharacterChoice] = []
+    private(set) var selectedCharacter: UUID?
+    private(set) var recording: RecordedMotion?
+    private(set) var groups: [PartGroup] = []
+
     private(set) var opening = false
     var errorMessage: String?
     private(set) var playing = false
     var loop = true
     private(set) var seconds: Double = 0
+    private(set) var duration: Double = 0
     private(set) var wireframe = false
     var sourceCamera = false
     var follow = false
@@ -31,35 +47,104 @@ final class PlayerViewModel {
     @ObservationIgnored var updateFollowCamera: (() -> Void)?
 
     func open(_ url: URL) {
+        load { [weak self] in
+            let opened = try await CharacterPlayer.open(url)
+            try Task.checkCancellation()
+            guard let self else { return }
+            pause()
+            recording = nil
+            characters = []
+            selectedCharacter = nil
+            wireframe = false
+            mount(opened)
+            sourceCamera = opened.hasSourceCamera
+            resetView()
+        }
+    }
+
+    func openRecording(_ url: URL) {
+        guard let player else { return }
+        load { [weak self] in
+            let motion = try await RecordedMotion.open(url)
+            try await player.useRecording(motion)
+            try Task.checkCancellation()
+            guard let self else { return }
+            pause()
+            player.seek(to: 0)
+            recording = motion
+            let choice = CharacterChoice(player: player)
+            characters = [choice]
+            selectedCharacter = choice.id
+            sourceCamera = true
+            mount(player)
+        }
+    }
+
+    func addCharacter(_ url: URL) {
+        guard let recording else { return }
+        load { [weak self] in
+            let opened = try await CharacterPlayer.open(url)
+            try await opened.useRecording(recording, at: self?.player?.time ?? 0)
+            let choice = CharacterChoice(player: opened)
+            try await self?.activate(choice, recording: recording)
+            try Task.checkCancellation()
+            self?.characters.append(choice)
+        }
+    }
+
+    func selectCharacter(_ id: UUID) {
+        guard let recording, let choice = characters.first(where: { $0.id == id }) else { return }
+        load { [weak self] in
+            try await self?.activate(choice, recording: recording)
+        }
+    }
+
+    private func activate(_ choice: CharacterChoice, recording: RecordedMotion) async throws {
+        guard let previous = player, previous !== choice.player else { return }
+        repeat {
+            try await choice.player.seekRecording(to: previous.time)
+        } while choice.player.displayedRecordingFrame != recording.frame(at: previous.time)
+        try Task.checkCancellation()
+        selectedCharacter = choice.id
+        mount(choice.player)
+    }
+
+    private func mount(_ opened: CharacterPlayer) {
+        opened.setWireframe(wireframe)
+        player = opened
+        func rows(_ parts: [ExportPart]) -> [Row] {
+            parts.map { Row(part: $0, visible: !opened.hiddenParts.contains($0.id)) }
+        }
+        groups = opened.captureScene?.slots.map { PartGroup(id: $0.id, number: $0.number, rows: rows($0.parts)) }
+            ?? [PartGroup(id: "", number: nil, rows: rows(opened.parts))]
+        seconds = opened.time
+        duration = opened.duration
+    }
+
+    private func load(_ operation: @escaping @MainActor () async throws -> Void) {
         loading?.cancel()
         opening = true
         errorMessage = nil
         loading = Task { [weak self] in
-            do {
-                let opened = try await CharacterPlayer.open(url)
-                try Task.checkCancellation()
-                guard let self else { return }
-                pause()
-                player = opened
-                rows = opened.parts.map { Row(part: $0, visible: true) }
-                seconds = 0
-                wireframe = false
-                sourceCamera = opened.hasSourceCamera
-                resetView()
-                opening = false
-                loading = nil
-            } catch {
-                guard !Task.isCancelled, let self else { return }
-                opening = false
-                errorMessage = error.localizedDescription
-                loading = nil
+            do { try await operation() }
+            catch {
+                guard !Task.isCancelled else { return }
+                self?.errorMessage = error.localizedDescription
             }
+            guard !Task.isCancelled else { return }
+            self?.opening = false
+            self?.loading = nil
         }
     }
 
+    func confidence(in group: PartGroup) -> Float? {
+        player?.captureScene?.confidence(of: group.id, at: seconds)
+    }
+
     func setPart(_ id: String, visible: Bool) {
-        guard let index = rows.firstIndex(where: { $0.id == id }) else { return }
-        rows[index].visible = visible
+        guard let group = groups.firstIndex(where: { group in group.rows.contains { $0.id == id } }),
+              let row = groups[group].rows.firstIndex(where: { $0.id == id }) else { return }
+        groups[group].rows[row].visible = visible
         player?.setVisible(visible, partID: id)
     }
 
@@ -68,9 +153,20 @@ final class PlayerViewModel {
         player?.setWireframe(value)
     }
 
+    var frameNumber: Int? {
+        recording?.frame(at: seconds) ?? player?.captureScene?.frame(at: seconds)
+    }
+
+    func seekFrame(_ frame: Int) {
+        guard let rate = recording?.frameRate ?? player?.captureScene?.frameRate else { return }
+        pause()
+        seek(Double(frame) / rate)
+    }
+
     func seek(_ value: Double) {
         guard let player else { return }
         player.seek(to: value)
+        player.synchronizeAudio(playing: playing, discontinuity: true)
         seconds = player.time
         clockStart = ProcessInfo.processInfo.systemUptime - seconds
         if follow { updateFollowCamera?() }
@@ -82,18 +178,21 @@ final class PlayerViewModel {
         if seconds >= player.duration { seek(0) }
         clockStart = ProcessInfo.processInfo.systemUptime - seconds
         playing = true
+        player.synchronizeAudio(playing: true, discontinuity: true)
         playback = Task { [weak self] in
             var lastPublication = -Double.infinity
             while !Task.isCancelled {
-                guard let self else { return }
+                guard let self, let player = self.player else { return }
                 let now = ProcessInfo.processInfo.systemUptime
                 var time = now - clockStart
-                if time >= player.duration {
+                let wrapped = time >= player.duration
+                if wrapped {
                     guard loop else { seek(player.duration); pause(); return }
                     time.formTruncatingRemainder(dividingBy: player.duration)
                     clockStart = now - time
                 }
                 player.seek(to: time)
+                player.synchronizeAudio(playing: true, discontinuity: wrapped)
                 if follow { updateFollowCamera?() }
                 if now - lastPublication >= 1.0 / 15 {
                     seconds = player.time
@@ -108,6 +207,7 @@ final class PlayerViewModel {
         playback?.cancel()
         playback = nil
         playing = false
+        player?.synchronizeAudio(playing: false)
         seconds = player?.time ?? 0
     }
 
@@ -117,8 +217,12 @@ final class PlayerViewModel {
         opening = false
         pause()
         player = nil
-        rows = []
+        recording = nil
+        characters = []
+        selectedCharacter = nil
+        groups = []
         seconds = 0
+        duration = 0
     }
 
     func frameAll() {

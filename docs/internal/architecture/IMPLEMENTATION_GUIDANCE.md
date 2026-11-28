@@ -15,3 +15,10 @@ Keep the recording clock, selected model, user visibility overrides, and camera 
 ## Files and failures
 
 Keep user-selected or security-scoped URLs accessible for the lifetime of framework reads. Route managed file operations through their owner. Use async throwing operations, check cancellation during large reads or preparation, and return actionable errors for a missing, malformed, or incompatible input. Verify exported bindings and versioned metadata against the producer contract. Keep sample-media checks separate from ordinary package tests. [Creator file access rules](https://github.com/jvcleave/MessCharacterCreator/blob/904a924f0973c2cba670c87d3ac219ca6b448686/docs/internal/architecture/IMPLEMENTATION_GUIDANCE.md#managed-file-access)
+
+
+## Player integration
+
+`RecordedMotion` owns the validated archive and frame-selection index. It can be shared across Humans. Each `CharacterPlayer` owns one renderable rig, its current pose, material bindings and visibility overrides. The window clock remains in the view model. An incoming character samples that clock before the viewport exchanges entities.
+
+For MOCAP SCENE, the pinned OpenUSD reader supplies meshes and camera data. Its in-process native bridge also composes the layer for reading Creator’s versioned capture properties. `CaptureScene` exposes the slot paths, parts and confidence at recorded times. Update the canonical layer reader and its version fixtures when adopting a producer change. The player applies presence to the slot entity, preserves per-part overrides and synchronizes packaged audio with the window clock.
