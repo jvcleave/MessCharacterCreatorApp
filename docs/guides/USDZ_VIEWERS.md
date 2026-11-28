@@ -1,0 +1,47 @@
+# View a rigged or animated Human in Swift
+
+Open `MessCharacterExampleApp/MessCharacterExampleApp.xcodeproj` in Xcode 26.3 and run the **MessCharacterExampleApp** scheme on Apple silicon, macOS 15.8 or later. Choose **Static Viewer** or **Baked Animation Viewer**. Select an included model in the sidebar or choose **Import USDZ…** (Command-O). Each window has its own player. You can also add the repository’s **CharacterExportPlayer** Swift package product to a macOS app.
+
+## Rigged USDZ
+
+Open Parthena. In **Parts**, uncheck **Tank top 01** and orbit with a drag. Switch to **Wireframe**, then return to **Shaded** and check the top to restore its original material. Use the scroll wheel to zoom and Shift-scroll to lift the view. **Frame All** restores the fit and **Reset View** also restores the opening angle.
+
+The package returns the original mesh path and display name for each part. Keep the player alive while its entity is mounted. This example accepts the file URL from your picker and an anchor already attached to your RealityKit scene.
+
+```swift
+import CharacterExportPlayer
+import Foundation
+import RealityKit
+
+@MainActor
+func showRiggedHuman(_ url: URL, on anchor: AnchorEntity) async throws -> CharacterPlayer {
+    let player = try await CharacterPlayer.open(url)
+    anchor.addChild(player.entity)
+    for part in player.parts {
+        print(part.name, part.id)
+    }
+    if let shirt = player.parts.first(where: { $0.name == "Tank top 01" }) {
+        player.setVisible(false, partID: shirt.id)
+    }
+    return player
+}
+```
+
+Use a part’s path for subsequent actions on that export. Several meshes can share a display name. The example app supplies native controls and shows the producer’s labels. [App source](../../MessCharacterExampleApp/MessCharacterExampleApp/ContentView.swift)
+
+## Baked Animation USDZ
+
+Open **Motion Clip Timeline.usdz**, press Play, and uncheck **body**. The fitted Skeleton continues the performance. Pause or drag the transport slider to inspect a pose. **Follow Character** keeps the moving Human in view. Exports with an embedded Source Camera also offer the authored camera at its source aspect ratio.
+
+```swift
+@MainActor
+func showBakedHuman(_ url: URL, on anchor: AnchorEntity) async throws -> CharacterPlayer {
+    let player = try await CharacterPlayer.open(url)
+    anchor.addChild(player.entity)
+    player.seek(to: player.duration / 2)
+    player.setWireframe(true)
+    return player
+}
+```
+
+For continuous playback, supply elapsed seconds to `seek(to:)` from one playback clock. The app implements play, pause, loop, and seek in its [view model](../../MessCharacterExampleApp/MessCharacterExampleApp/PlayerViewModel.swift). Select sample exports in the model sidebar.

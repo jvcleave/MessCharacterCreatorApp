@@ -1,0 +1,15 @@
+# Version change log
+
+## November 28, 2026
+
+The macOS player opens rigged and baked Human USDZ exports, lists their named parts, and supports live visibility changes, shaded and wireframe display, camera controls, and animation transport.
+
+Mapped Humans now play `frames.bin` in Source Camera or free camera. Switching Humans during playback preserves the recording time and each Human’s part visibility. MOCAP SCENE exports play all body slots together with live confidence, presence and packaged audio. The [Swift guides and export specifications](README.md) cover all five examples.
+
+The home screen opens five example viewers. AppFiles seeds five models and a recording on first use, and the shared sidebar lists imports and Finder changes.
+
+Free-camera edits now update the viewport immediately while a baked animation is paused or playing with Follow Character off.
+
+Included and imported USDZs now show Quick Look thumbnails beside their names in the model sidebar.
+
+The home screen now offers four examples. **MOCAP CHARACTER SWAP** covers recorded playback and switching Humans.

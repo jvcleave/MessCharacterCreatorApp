@@ -1,0 +1,48 @@
+import QuickLookThumbnailing
+import SwiftUI
+
+@MainActor
+struct ModelSidebarRow: View {
+    let item: LibraryModel
+    @State private var thumbnail: CGImage?
+    @Environment(\.displayScale) private var displayScale
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Group {
+                if let thumbnail {
+                    Image(decorative: thumbnail, scale: displayScale)
+                        .resizable()
+                        .scaledToFit()
+                } else {
+                    Image(systemName: "cube").foregroundStyle(.secondary)
+                }
+            }
+            .frame(width: 48, height: 48)
+            .accessibilityHidden(true)
+            Text(item.name).lineLimit(2)
+        }
+        .task(id: item) {
+            thumbnail = nil
+            let image = await Self.preview(for: item.url, scale: displayScale)
+            if !Task.isCancelled { thumbnail = image }
+        }
+    }
+
+    static func preview(for url: URL, scale: CGFloat) async -> CGImage? {
+        let generator = QLThumbnailGenerator.shared
+        let request = QLThumbnailGenerator.Request(fileAt: url, size: CGSize(width: 48, height: 48),
+                                                   scale: scale, representationTypes: .thumbnail)
+        let cancel: @MainActor @Sendable () -> Void = { generator.cancel(request) }
+        return await withTaskCancellationHandler {
+            guard !Task.isCancelled else { return nil }
+            return await withCheckedContinuation { continuation in
+                generator.generateBestRepresentation(for: request) { representation, _ in
+                    continuation.resume(returning: representation?.cgImage)
+                }
+            }
+        } onCancel: {
+            Task { @MainActor in cancel() }
+        }
+    }
+}

@@ -1,0 +1,19 @@
+# Internal documentation
+
+Start with the [repository README](../../README.md) for the purpose of the app. Current code, tests, [repository guidance](../../AGENTS.md), and adopted export contracts govern implementation.
+
+## Architecture
+
+- [Player implementation guidance](architecture/IMPLEMENTATION_GUIDANCE.md) covers SwiftUI, engine ownership, playback scheduling, and renderer lifetime.
+- [Export format references](../guides/EXPORT_FORMATS.md) index the versioned producer specifications published with the Swift examples.
+
+## Active plans
+
+- [Swift USDZ player examples](todos/USDZ_PLAYER_EXAMPLES_PLAN.md) covers the four examples, shared controls, sample exports, and acceptance checks.
+
+## Handoffs
+
+- [Example navigation and AppFiles library](handoffs/example-library.md)
+- [Swift USDZ player implementation](handoffs/usdz-player.md)
+
+Use the [recovery workflow](handoffs/README.md) and [handoff template](handoffs/TEMPLATE.md) when starting substantial implementation work.
