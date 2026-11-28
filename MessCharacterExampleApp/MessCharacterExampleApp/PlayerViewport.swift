@@ -14,7 +14,7 @@ struct PlayerViewport: NSViewRepresentable {
         view.controls = controls
         view.stage.addChild(view.camera)
         view.scene.anchors.append(view.stage)
-        controls.updateFollowCamera = { [weak view] in view?.updateCamera() }
+        controls.updateViewportCamera = { [weak view] in view?.updateCamera() }
         return view
     }
 

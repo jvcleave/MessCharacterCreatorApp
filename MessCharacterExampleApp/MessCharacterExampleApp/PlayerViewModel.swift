@@ -41,17 +41,29 @@ final class PlayerViewModel {
     private(set) var seconds: Double = 0
     private(set) var duration: Double = 0
     private(set) var wireframe = false
-    var sourceCamera = false
-    var follow = false
-    var yaw: Double = 0
-    var tilt: Double = 0
-    var lift: Double = 0
-    var zoom: Double = 1
+    var sourceCamera = false {
+        didSet { if sourceCamera != oldValue { updateViewportCamera?() } }
+    }
+    var follow = false {
+        didSet { if follow != oldValue { updateViewportCamera?() } }
+    }
+    var yaw: Double = 0 {
+        didSet { if yaw != oldValue { updateViewportCamera?() } }
+    }
+    var tilt: Double = 0 {
+        didSet { if tilt != oldValue { updateViewportCamera?() } }
+    }
+    var lift: Double = 0 {
+        didSet { if lift != oldValue { updateViewportCamera?() } }
+    }
+    var zoom: Double = 1 {
+        didSet { if zoom != oldValue { updateViewportCamera?() } }
+    }
 
     @ObservationIgnored private var loading: Task<Void, Never>?
     @ObservationIgnored private var playback: Task<Void, Never>?
     @ObservationIgnored private var clockStart: TimeInterval = 0
-    @ObservationIgnored var updateFollowCamera: (() -> Void)?
+    @ObservationIgnored var updateViewportCamera: (() -> Void)?
 
     func navigate(_ destination: PlayerExample?) {
         close()
@@ -259,7 +271,7 @@ final class PlayerViewModel {
         player.synchronizeAudio(playing: playing, discontinuity: true)
         seconds = player.time
         clockStart = ProcessInfo.processInfo.systemUptime - seconds
-        if follow { updateFollowCamera?() }
+        if follow { updateViewportCamera?() }
     }
 
     func togglePlayback() {
@@ -283,7 +295,7 @@ final class PlayerViewModel {
                 }
                 player.seek(to: time)
                 player.synchronizeAudio(playing: true, discontinuity: wrapped)
-                if follow { updateFollowCamera?() }
+                if follow { updateViewportCamera?() }
                 if now - lastPublication >= 1.0 / 15 {
                     seconds = player.time
                     lastPublication = now
