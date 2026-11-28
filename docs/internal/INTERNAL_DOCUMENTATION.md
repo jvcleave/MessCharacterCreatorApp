@@ -18,6 +18,7 @@ Start with the [repository README](../../README.md) for the purpose of the app. 
 - [Swift USDZ player implementation](handoffs/usdz-player.md)
 - [Unified USDZ Viewer](handoffs/unified-usdz-viewer.md)
 - [USDZ pose write priority inversion](handoffs/usdz-pose-write-qos.md)
+- [OpenUSD stage teardown priority inversion](handoffs/usdz-stage-qos.md)
 - [MOCAP SCENE playback filters](handoffs/mocap-scene-filters.md)
 
 Use the [recovery workflow](handoffs/README.md) and [handoff template](handoffs/TEMPLATE.md) when starting substantial implementation work.

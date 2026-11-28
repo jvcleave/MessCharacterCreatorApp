@@ -31,12 +31,17 @@ struct ExportAsset: Sendable {
         try Task.checkCancellation()
         let parts = result.nodes.filter { !$0.parts.isEmpty }.map { ExportPart(id: $0.sourcePath, name: $0.name) }
         guard !parts.isEmpty else { throw ExportPlayerError.invalid("The export has no readable mesh parts.") }
+        let captureScene: CaptureScene? = if parts.contains(where: { $0.id.hasPrefix("/MocapScene/") }) {
+            try await CaptureScene.read(url, parts: parts)
+        } else {
+            nil
+        }
         return ExportAsset(
             name: result.defaultPrimDisplayName ?? url.deletingPathExtension().lastPathComponent,
             parts: parts,
             camera: result.cameras.first { $0.path == "/Human/SourceCamera" || $0.path == "/MocapScene/SourceCamera" },
             mappedSkeleton: result.skeletons["/Human/Rig"],
-            captureScene: try parts.contains { $0.id.hasPrefix("/MocapScene/") } ? CaptureScene.read(url, parts: parts) : nil,
+            captureScene: captureScene,
             regionColors: try RegionColorsGeometry.read(result)
         )
     }

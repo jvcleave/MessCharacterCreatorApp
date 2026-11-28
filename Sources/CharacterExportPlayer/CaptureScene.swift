@@ -1,5 +1,4 @@
 import Foundation
-import MessUSDNative
 import MessUSDZImportKit
 import ZIPFoundation
 
@@ -38,19 +37,15 @@ public struct CaptureScene: Sendable {
 
     // The pinned OpenUSD bridge composes both ASCII and binary layers in process.
     // Read its canonical layer text because USDZImportResult does not expose custom scores.
-    static func read(_ url: URL, parts: [ExportPart]) throws -> CaptureScene {
-        let roots = [Bundle.main.resourceURL, Bundle.main.bundleURL, Bundle.main.executableURL?.deletingLastPathComponent()]
-        let loaded = Bundle.allBundles.filter { $0.bundleURL.lastPathComponent == "MessUSDZImportKit_MessUSDZImportKit.bundle" }
-        let adjacent = roots.compactMap { $0?.appendingPathComponent("MessUSDZImportKit_MessUSDZImportKit.bundle") }
-            .compactMap { Bundle(url: $0) }
-        let resources = (loaded + adjacent).compactMap { $0.url(forResource: "USDResources", withExtension: nil) }.first
-        guard let resources else { throw ExportPlayerError.invalid("The bundled OpenUSD schema resources are missing.") }
-        let result = MUSDFlatten(url.path, resources.path, USDZImportLimits.maps.maximumStageBytes)
-        defer { MUSDRelease(result) }
-        if let error = result.error { throw ExportPlayerError.invalid(String(cString: error)) }
-        guard let bytes = result.data else { throw ExportPlayerError.invalid("The capture scene has no composed layer.") }
+    static func read(_ url: URL, parts: [ExportPart]) async throws -> CaptureScene {
+        let text: Data
+        do {
+            text = try await USDLayerReader.flattenedText(sourceURL: url, maximumBytes: USDZImportLimits.maps.maximumStageBytes)
+        } catch let error as USDZImportError {
+            throw ExportPlayerError.invalid(error.localizedDescription)
+        }
         var reader = CaptureSceneReader()
-        try reader.read(UnsafeBufferPointer(start: bytes, count: result.size))
+        try text.withUnsafeBytes { try reader.read($0.bindMemory(to: UInt8.self)) }
         let slots = try reader.slots(parts: parts)
         var audio: Data?
         if reader.hasAudio {

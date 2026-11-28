@@ -33,3 +33,5 @@ USDZ imports show a preview and spinner under **Imported Models**. **MOCAP CHARA
 MOCAP SCENE playback offers Confidence and Bodies filters in USDZ Viewer and the Motion Capture Scene demo.
 
 **REGION COLORS** shows every verified material region on a Rigged USDZ together, with solid fills, shared outlines, and a selectable color key.
+
+USDZ imports now run OpenUSD stage reads and teardown at the same priority as the native worker threads.
