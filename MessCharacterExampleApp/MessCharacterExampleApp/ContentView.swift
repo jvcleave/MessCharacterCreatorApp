@@ -26,9 +26,15 @@ struct ContentView: View {
                         })) {
                             ForEach([true, false], id: \.self) { shipped in
                                 Section(shipped ? "Included Models" : "Imported Models") {
-                                    ForEach(model.library.filter { $0.shipped == shipped }) { item in
+                                    ForEach(model.library.filter {
+                                        $0.shipped == shipped && (model.pendingImportURL == nil || $0.url != model.pendingModelURL)
+                                    }) { item in
                                         ModelSidebarRow(item: item, isOpening: model.pendingModelURL == item.url)
                                             .tag(item.url)
+                                    }
+                                    if !shipped, let source = model.pendingImportURL {
+                                        ModelSidebarRow(item: LibraryModel(url: source, shipped: false), isOpening: true)
+                                            .selectionDisabled()
                                     }
                                 }
                             }
@@ -115,7 +121,9 @@ struct ContentView: View {
                     }
                     .environment(\.colorScheme, .dark)
                 }
-                if model.opening, model.pendingModelURL == nil { ProgressView().controlSize(.large) }
+                if model.opening, model.pendingModelURL == nil, model.pendingImportURL == nil {
+                    ProgressView().controlSize(.large)
+                }
             }
             if model.duration > 0 {
                 Transport(model: model, duration: model.duration)

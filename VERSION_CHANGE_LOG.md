@@ -27,3 +27,5 @@ USDZ Viewer preserves independent part visibility when RealityKit flattens a geo
 Baked USDZ pose writes now stay on the import thread, avoiding a wait on lower-priority workers.
 
 The model sidebar shows a spinner on the thumbnail of the model being opened or swapped in.
+
+USDZ imports show a preview and spinner under **Imported Models**. **MOCAP CHARACTER SWAP** saves readable imports and explains when a compatible rig is required for recorded playback.

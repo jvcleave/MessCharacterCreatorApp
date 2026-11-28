@@ -29,7 +29,8 @@ final class PlayerViewModel {
     private(set) var library: [LibraryModel] = []
     private(set) var selectedURL: URL?
     private(set) var pendingModelURL: URL?
-    var sidebarSelection: URL? { pendingModelURL ?? selectedURL }
+    private(set) var pendingImportURL: URL?
+    var sidebarSelection: URL? { pendingImportURL == nil ? pendingModelURL ?? selectedURL : selectedURL }
     private let files: AppFiles
     init(files: AppFiles = .shared) { self.files = files }
     var modelsFolder: URL { files.imported }
@@ -104,6 +105,7 @@ final class PlayerViewModel {
                 loading?.cancel()
                 loading = nil
                 pendingModelURL = nil
+                pendingImportURL = nil
                 opening = false
             }
             return
@@ -129,8 +131,9 @@ final class PlayerViewModel {
 
     func importModel(_ url: URL, in viewer: PlayerExample? = nil) {
         let destination = viewer ?? example ?? .usdz
+        if example == nil { example = destination }
         var stage = "Open source USDZ"
-        load(logFailure: { [files] error in
+        load(importing: url, logFailure: { [files] error in
             await files.logImportFailure(error, stage: stage, viewer: destination, url: url)
         }) { [weak self] in
             let candidate = try await CharacterPlayer.open(url)
@@ -138,10 +141,15 @@ final class PlayerViewModel {
             guard let self else { return }
             let kind: ModelKind = candidate.captureScene != nil ? .scene : (candidate.duration > 0 ? .animated : .rigged)
             stage = "Validate USDZ compatibility (detected \(kind.rawValue))"
-            try validate(candidate, in: destination)
+            if destination != .swap { try validate(candidate, in: destination) }
             stage = "Copy USDZ into the model library"
             let item = try await files.importModel(url, kind: kind)
             try Task.checkCancellation()
+            pendingModelURL = item.url
+            if destination == .swap {
+                stage = "Validate recording compatibility of imported USDZ"
+                try validate(candidate, in: destination, importedName: item.name)
+            }
             stage = "Open the library copy of the USDZ"
             let opened = try await CharacterPlayer.open(item.url)
             try Task.checkCancellation()
@@ -158,14 +166,20 @@ final class PlayerViewModel {
         }
     }
 
-    private func validate(_ opened: CharacterPlayer, in example: PlayerExample) throws {
-        let valid: Bool
+    private func validate(_ opened: CharacterPlayer, in example: PlayerExample, importedName: String? = nil) throws {
         switch example {
         case .usdz: return
-        case .swap: valid = opened.supportsRecording
-        case .scene: valid = opened.captureScene != nil
+        case .swap:
+            guard opened.supportsRecording else {
+                let requirement = "MOCAP CHARACTER SWAP requires a rigged Human with a compatible CoMotion joint map."
+                let message = importedName.map { "“\($0)” was imported. \(requirement) Open it in USDZ Viewer." } ?? requirement
+                throw ExportPlayerError.invalid(message)
+            }
+        case .scene:
+            guard opened.captureScene != nil else {
+                throw ExportPlayerError.invalid("Choose a compatible USDZ for " + example.rawValue + ".")
+            }
         }
-        if !valid { throw ExportPlayerError.invalid("Choose a compatible USDZ for " + example.rawValue + ".") }
     }
 
     private func present(_ opened: CharacterPlayer, url: URL, in destination: PlayerExample) async throws {
@@ -215,6 +229,7 @@ final class PlayerViewModel {
         guard let recording else { return }
         load(selecting: url) { [weak self] in
             let opened = try await CharacterPlayer.open(url)
+            try self?.validate(opened, in: .swap)
             try await opened.useRecording(recording, at: self?.player?.time ?? 0)
             let choice = CharacterChoice(url: url, player: opened)
             try await self?.activate(choice, recording: recording)
@@ -255,11 +270,13 @@ final class PlayerViewModel {
 
     private func load(
         selecting url: URL? = nil,
+        importing source: URL? = nil,
         logFailure: (@MainActor (Error) async -> Void)? = nil,
         _ operation: @escaping @MainActor () async throws -> Void
     ) {
         loading?.cancel()
         pendingModelURL = url
+        pendingImportURL = source
         opening = true
         errorMessage = nil
         loading = Task { [weak self] in
@@ -271,6 +288,7 @@ final class PlayerViewModel {
             }
             guard !Task.isCancelled else { return }
             self?.pendingModelURL = nil
+            self?.pendingImportURL = nil
             self?.opening = false
             self?.loading = nil
         }
@@ -358,6 +376,7 @@ final class PlayerViewModel {
         player = nil
         selectedURL = nil
         pendingModelURL = nil
+        pendingImportURL = nil
         recording = nil
         characters = []
         selectedCharacter = nil

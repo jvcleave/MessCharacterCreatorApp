@@ -43,6 +43,8 @@ struct ModelSidebarRow: View {
     }
 
     static func preview(for url: URL, scale: CGFloat) async -> CGImage? {
+        let access = url.startAccessingSecurityScopedResource()
+        defer { if access { url.stopAccessingSecurityScopedResource() } }
         let generator = QLThumbnailGenerator.shared
         let request = QLThumbnailGenerator.Request(fileAt: url, size: CGSize(width: 48, height: 48),
                                                    scale: scale, representationTypes: .thumbnail)

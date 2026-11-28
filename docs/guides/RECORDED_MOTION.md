@@ -29,6 +29,8 @@ The USDZ supplies the joint map, bind pose, proportions and materials. The playe
 
 Rigged and Baked Animation USDZs imported in **USDZ Viewer** also appear in the **MOCAP CHARACTER SWAP** sidebar. Choose a Human with a compatible CoMotion joint map. The current recording supplies the motion for either export type.
 
+The **Import USDZ…** picker saves readable USDZs to the shared library. If a saved asset cannot drive the recording, the alert explains the rig requirement. You can view that import in **USDZ Viewer**.
+
 With Parthena selected, hide Parthena’s **Tank top 01**, start playback and select Prudence in the sidebar. Select Parthena to switch back. The clock, camera, and shading continue through the switch. Parthena remembers the hidden top, and Prudence retains its own visibility choices.
 
 Prepare both players with the same `RecordedMotion`. Keep the existing player mounted during preparation. This example receives two prepared players and returns the one your clock should drive next.
