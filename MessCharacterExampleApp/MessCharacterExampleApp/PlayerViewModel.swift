@@ -148,7 +148,7 @@ final class PlayerViewModel {
         switch example {
         case .still: valid = opened.captureScene == nil && opened.duration == 0
         case .baked: valid = opened.captureScene == nil && opened.duration > 0
-        case .recorded, .swap: valid = opened.supportsRecording
+        case .swap: valid = opened.supportsRecording
         case .scene: valid = opened.captureScene != nil
         }
         if !valid { throw ExportPlayerError.invalid("Choose a compatible USDZ for " + example.rawValue + ".") }
@@ -157,7 +157,7 @@ final class PlayerViewModel {
     private func present(_ opened: CharacterPlayer, url: URL, in destination: PlayerExample) async throws {
         try validate(opened, in: destination)
         var motion: RecordedMotion?
-        if destination.usesRecording, let url = try await files.recordingURL() {
+        if destination == .swap, let url = try await files.recordingURL() {
             let sample = try await RecordedMotion.open(url)
             try await opened.useRecording(sample)
             motion = sample

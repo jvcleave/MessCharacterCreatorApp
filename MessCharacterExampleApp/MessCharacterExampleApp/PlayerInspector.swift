@@ -9,7 +9,7 @@ struct PlayerInspector: View {
 
     var body: some View {
         Form {
-            if model.example?.usesRecording == true {
+            if model.example == .swap {
                 Section("Recorded Motion") {
                     Button("Open Recording…", action: chooseRecording)
                 }

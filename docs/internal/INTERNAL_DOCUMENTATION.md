@@ -9,7 +9,7 @@ Start with the [repository README](../../README.md) for the purpose of the app. 
 
 ## Active plans
 
-- [Swift USDZ player examples](todos/USDZ_PLAYER_EXAMPLES_PLAN.md) covers the five examples, shared controls, sample exports, and acceptance checks.
+- [Swift USDZ player examples](todos/USDZ_PLAYER_EXAMPLES_PLAN.md) covers the four examples, shared controls, sample exports, and acceptance checks.
 
 ## Handoffs
 

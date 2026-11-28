@@ -1,6 +1,6 @@
 # Swift USDZ player examples
 
-**Status** — November 28, 2026. All five examples run in the macOS `MessCharacterExampleApp` target using the `CharacterExportPlayer` package. See the [rigged and baked viewers](../../guides/USDZ_VIEWERS.md), [recording and live swap](../../guides/RECORDED_MOTION.md), and [MOCAP SCENE viewer](../../guides/MOCAP_SCENE.md). [Verification handoff](../handoffs/usdz-player.md)
+**Status** — November 28, 2026. All four examples run in the macOS `MessCharacterExampleApp` target using the `CharacterExportPlayer` package. See the [rigged and baked viewers](../../guides/USDZ_VIEWERS.md), [recording and live swap](../../guides/RECORDED_MOTION.md), and [MOCAP SCENE viewer](../../guides/MOCAP_SCENE.md). [Verification handoff](../handoffs/usdz-player.md)
 
 A Swift developer should be able to open a Creator export in their own app, discover its parts, and control what is drawn while the character moves. Give each example a short, readable Swift entry point. Share the player, viewport, parts inspector, and camera controls. Each example should accept the same loose files a Creator user can share with another developer.
 
@@ -10,9 +10,8 @@ A Swift developer should be able to open a Creator export in their own app, disc
 | --- | --- | --- |
 | 1. Rigged USDZ viewer | Character 1, exported as Rigged USDZ | Open the Human in its authored reference pose. List its exported parts, hide and restore a garment, switch between Shaded and Wireframe, and orbit the result. |
 | 2. Baked Animation USDZ viewer | One single-Human Baked Animation USDZ | Discover the embedded animation from the file alone. Play, pause, seek, and loop it. Toggle a named part and change shading during motion. The playhead continues, root travel is applied once, and restoring the part restores its authored appearance. |
-| 3. Rigged USDZ with recorded motion | Character 1 and `frames.bin` | Validate the model’s CoMotion joint map and drive the Human using the recording’s poses, timing, and placement. Compare a paused frame in Source Camera with the corresponding single-Human bake when both come from the same capture. |
-| 4. Swap characters during recorded motion | Characters 1 and 2, both mapped Rigged USDZs, and the same `frames.bin` | While the recording plays, switch to Character 2. Its first displayed pose matches the current recording time and placement. Camera, display mode, and transport carry through. Switch back and Character 1 remembers its hidden parts. Repeat the swap while paused at a known frame. |
-| 5. MOCAP SCENE USDZ viewer | A scene from Motion Capture Session → Actions → Export → Export USD Scene | Open the scene in Source Camera and play every exported rig on one timeline. Hide a part in one slot while the same part remains visible in another. Seek across a slot’s disappearance and reappearance. Show the slot’s presence and recorded confidence. Play the packaged source audio in sync when included. |
+| 3. MOCAP CHARACTER SWAP | Characters 1 and 2, both mapped Rigged USDZs, and the same `frames.bin` | Validate the model’s CoMotion joint map and drive the Human using the recording’s poses, timing, and placement. Compare a paused frame in Source Camera with the corresponding single-Human bake when both come from the same capture. While the recording plays, switch to Character 2. Its first displayed pose matches the current recording time and placement. Camera, display mode, and transport carry through. Switch back and Character 1 remembers its hidden parts. Repeat the swap while paused at a known frame. |
+| 4. MOCAP SCENE USDZ viewer | A scene from Motion Capture Session → Actions → Export → Export USD Scene | Open the scene in Source Camera and play every exported rig on one timeline. Hide a part in one slot while the same part remains visible in another. Seek across a slot’s disappearance and reappearance. Show the slot’s presence and recorded confidence. Play the packaged source audio in sync when included. |
 
 ## Parts, display, and cameras
 
@@ -39,19 +38,19 @@ On November 28, 2026, the local sample folder (`~/Documents/USDZ`) contained the
 
 | Export | Example | What to exercise |
 | --- | --- | --- |
-| `Parthena.usdz` | 1, 3, 4 · Character 1 | Five meshes. Hide **Tank top 01**, switch to Wireframe, then restore the top. Use this visibility choice when swapping back to Parthena. |
-| `Prudence.usdz` | 1, 4 · Character 2 | Nine meshes. Toggle **Male trilby hat** or **Microphone** independently. Switch back to Prudence and check its own selections. |
+| `Parthena.usdz` | 1, 3 · Character 1 | Five meshes. Hide **Tank top 01**, switch to Wireframe, then restore the top. Use this visibility choice when swapping back to Parthena. |
+| `Prudence.usdz` | 1, 3 · Character 2 | Nine meshes. Toggle **Male trilby hat** or **Microphone** independently. Switch back to Prudence and check its own selections. |
 | `Rebecca 01.usdz` | 1 · additional rig | The body mesh is omitted. List and toggle the fitted **Skeleton**, wings, and individual Nerves meshes on the same rig. |
 | `Motion Clip Timeline.usdz` | 2 · single-Human bake | **Lucius 01** has a roughly 5.37-second animation with two meshes, **body** and **Skeleton**. Hide the body to see the fitted Skeleton continue moving. Use free camera for this file. |
-| `Mocap Scene.usdz` | 5 · baked scene | Version 2 scene with four animated slots, 1,257 frames at 30 fps, and a 640 × 1138 Source Camera. At USD time code 11 all four slots are present. Hide **Skeleton** on `Mesh_04`, then scrub from 54 through 62. That slot disappears at 55 and returns at 62 with its part override intact. |
+| `Mocap Scene.usdz` | 4 · baked scene | Version 2 scene with four animated slots, 1,257 frames at 30 fps, and a 640 × 1138 Source Camera. At USD time code 11 all four slots are present. Hide **Skeleton** on `Mesh_04`, then scrub from 54 through 62. That slot disappears at 55 and returns at 62 with its part override intact. |
 
 ### Supplied recorded motion
 
-`frames.bin` in the same sample folder supplies examples 3 and 4. The CoMotion v3 recording contains 1,126 frames at 30 fps, with a 576 × 1024 source image. Its first sample is at 0 seconds and its last at 37.5 seconds. Inspection verified the frame index, all record boundaries, and the rotations for all 1,237 detections against the [recorded motion layout](../../guides/EXPORT_FORMATS.md). All frames decoded, including five frames with zero detections.
+`frames.bin` in the same sample folder supplies example 3. The CoMotion v3 recording contains 1,126 frames at 30 fps, with a 576 × 1024 source image. Its first sample is at 0 seconds and its last at 37.5 seconds. Inspection verified the frame index, all record boundaries, and the rotations for all 1,237 detections against the [recorded motion layout](../../guides/EXPORT_FORMATS.md). All frames decoded, including five frames with zero detections.
 
 Use Parthena for recorded playback. Pause at zero-based frame 570 (19 seconds), which has one detection, and switch to Prudence to check the same pose, placement, and Source Camera framing on both rigs. Repeat the swap during playback. Frames 526–528 have no detection above Creator’s 0.20 cutoff and provide a short interval for checking that the previous pose holds while the clock advances.
 
-The five USDZs and this recording supply inputs for all five examples. A single-Human bake of Parthena from this recording would add a direct comparison for pose and Source Camera. The supplied timeline bake has no embedded camera, and the supplied MOCAP SCENE has no packaged audio. An audio-bearing scene would cover the optional synchronization check.
+The five USDZs and this recording supply inputs for all four examples. A single-Human bake of Parthena from this recording would add a direct comparison for pose and Source Camera. The supplied timeline bake has no embedded camera, and the supplied MOCAP SCENE has no packaged audio. An audio-bearing scene would cover the optional synchronization check.
 
 ### Playback checks
 

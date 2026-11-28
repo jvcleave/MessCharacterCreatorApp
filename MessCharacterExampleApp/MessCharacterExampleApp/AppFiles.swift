@@ -8,12 +8,10 @@ enum ModelKind: String, CaseIterable, Sendable {
 enum PlayerExample: String, CaseIterable, Identifiable {
     case still = "Static Viewer"
     case baked = "Baked Animation Viewer"
-    case recorded = "Recorded Motion"
-    case swap = "Live Character Swap"
+    case swap = "MOCAP CHARACTER SWAP"
     case scene = "Motion Capture Scene"
 
     var id: Self { self }
-    var usesRecording: Bool { self == .recorded || self == .swap }
     var kind: ModelKind {
         switch self {
         case .baked: .animated
