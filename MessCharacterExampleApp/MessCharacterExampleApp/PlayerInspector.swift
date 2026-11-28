@@ -80,22 +80,34 @@ struct PlayerInspector: View {
                 }
             }
             ForEach(model.groups) { group in
-                Section(group.number.map { "Body Slot \($0)" } ?? "Parts") {
-                    if group.number != nil {
-                        if let confidence = model.confidence(in: group) {
-                            LabeledContent("Confidence", value: confidence.formatted(.number.precision(.fractionLength(3))))
-                        } else {
-                            LabeledContent("Detection", value: "Absent")
+                if let number = group.number {
+                    DisclosureGroup("Body Slot \(number)") {
+                        VStack(alignment: .leading) {
+                            if let confidence = model.confidence(in: group) {
+                                LabeledContent("Confidence", value: confidence.formatted(.number.precision(.fractionLength(3))))
+                            } else {
+                                LabeledContent("Detection", value: "Absent")
+                            }
+                            partRows(in: group)
                         }
+                        .padding(.leading)
                     }
-                    ForEach(group.rows) { row in
-                        Toggle(row.part.name, isOn: Binding(get: { row.visible }, set: { model.setPart(row.id, visible: $0) }))
-                            .toggleStyle(.checkbox)
+                } else {
+                    Section("Parts") {
+                        partRows(in: group)
                     }
                 }
             }
+            .id(model.selectedURL)
         }
         .formStyle(.grouped)
+    }
+
+    private func partRows(in group: PlayerViewModel.PartGroup) -> some View {
+        ForEach(group.rows) { row in
+            Toggle(row.part.name, isOn: Binding(get: { row.visible }, set: { model.setPart(row.id, visible: $0) }))
+                .toggleStyle(.checkbox)
+        }
     }
 
     private func regionKey(_ region: ExportMaterialRegion) -> some View {

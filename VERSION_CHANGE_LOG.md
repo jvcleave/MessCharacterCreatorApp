@@ -41,3 +41,5 @@ MOCAP SCENE playback holds each recorded pose until the next capture frame. When
 **USDZ Viewer** and **Motion Capture Scene** accept up to 20 baked body slots. The **Bodies** slider can be set as high as 20 in multi-body scenes.
 
 Imported model cards now have a trash button that moves the example app’s library copy to the Trash after confirmation.
+
+MOCAP SCENE body slots start collapsed in the inspector. Expand a slot to see its detection status and part controls.
