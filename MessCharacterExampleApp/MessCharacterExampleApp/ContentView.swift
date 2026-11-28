@@ -27,7 +27,7 @@ struct ContentView: View {
                             ForEach([true, false], id: \.self) { shipped in
                                 Section(shipped ? "Included Models" : "Imported Models") {
                                     ForEach(model.library.filter { $0.shipped == shipped }) { item in
-                                        Text(item.name).tag(item.url)
+                                        ModelSidebarRow(item: item).tag(item.url)
                                     }
                                 }
                             }

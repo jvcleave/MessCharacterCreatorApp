@@ -9,3 +9,5 @@ Mapped Humans now play `frames.bin` in Source Camera or free camera. Switching H
 The home screen opens five example viewers. AppFiles seeds five models and a recording on first use, and the shared sidebar lists imports and Finder changes.
 
 Free-camera edits now update the viewport immediately while a baked animation is paused or playing with Follow Character off.
+
+Included and imported USDZs now show Quick Look thumbnails beside their names in the model sidebar.

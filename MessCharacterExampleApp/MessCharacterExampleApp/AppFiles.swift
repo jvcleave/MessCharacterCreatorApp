@@ -27,6 +27,8 @@ struct LibraryModel: Identifiable, Equatable, Sendable {
     let url: URL
     let kind: ModelKind
     let shipped: Bool
+    var modified: Date?
+    var byteCount: Int?
     var id: URL { url }
     var name: String { url.deletingPathExtension().lastPathComponent }
 }
@@ -117,11 +119,13 @@ actor AppFiles {
         try prepare()
         var result: [LibraryModel] = []
         for folder in [imported.appending(path: kind.rawValue), imported] {
-            let urls = try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.isRegularFileKey], options: .skipsHiddenFiles)
+            let urls = try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.isRegularFileKey, .contentModificationDateKey, .fileSizeKey], options: .skipsHiddenFiles)
             for url in urls.sorted(by: { $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedAscending })
                 where url.pathExtension.lowercased() == "usdz" {
-                if try url.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true {
-                    result.append(LibraryModel(url: url, kind: kind, shipped: shippedPaths.contains(url.standardizedFileURL)))
+                let values = try url.resourceValues(forKeys: [.isRegularFileKey, .contentModificationDateKey, .fileSizeKey])
+                if values.isRegularFile == true {
+                    result.append(LibraryModel(url: url, kind: kind, shipped: shippedPaths.contains(url.standardizedFileURL),
+                                               modified: values.contentModificationDate, byteCount: values.fileSize))
                 }
             }
         }
