@@ -1,0 +1,23 @@
+{
+  "originHash" : "131fa31e3bbb41b66f7ac10c93ca6d11404305852958a1e262404193fb6af299",
+  "pins" : [
+    {
+      "identity" : "messusdzimportkit",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/jvcleave/MessUSDZImportKIt.git",
+      "state" : {
+        "revision" : "666bb6033db95cca7d2370bc55ca35391851eaed"
+      }
+    },
+    {
+      "identity" : "zipfoundation",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/weichsel/ZIPFoundation.git",
+      "state" : {
+        "revision" : "22787ffb59de99e5dc1fbfe80b19c97a904ad48d",
+        "version" : "0.9.20"
+      }
+    }
+  ],
+  "version" : 3
+}

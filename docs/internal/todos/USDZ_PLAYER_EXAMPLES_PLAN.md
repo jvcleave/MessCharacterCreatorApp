@@ -1,6 +1,6 @@
 # Swift USDZ player examples
 
-**Status** — Proposed implementation, November 28, 2026. The local checkout has a starter macOS `MessCharacterExampleApp` project. The five examples and the playback library described here are planned.
+**Status** — November 28, 2026. The [rigged and baked viewers](../../guides/USDZ_VIEWERS.md) run in the macOS `MessCharacterExampleApp` target using the `CharacterExportPlayer` package. Examples 3–5 remain implementation milestones. [Verification handoff](../handoffs/usdz-player.md)
 
 A Swift developer should be able to open a Creator export in their own app, discover its parts, and control what is drawn while the character moves. Give each example a short, readable Swift entry point. Share the player, viewport, parts inspector, and camera controls. Each example should accept the same loose files a Creator user can share with another developer.
 
@@ -23,7 +23,7 @@ A Swift developer should be able to open a Creator export in their own app, disc
 
 ## Playback and reuse
 
-Use the supplied Xcode target as the example app. Put reusable playback code in a Swift package consumable from another app in a standalone checkout. Expose loading, part enumeration and visibility, display mode, cameras, transport, and model selection through the same API the examples call. Keep one native SwiftUI view model for shared player interactions. Adopt Swift 6 with nonisolated defaults and explicitly isolate UI owners when implementation starts. The starter project currently uses Swift 5 language mode and default MainActor isolation. [Player implementation guidance](../architecture/IMPLEMENTATION_GUIDANCE.md)
+The supplied Xcode target and the reusable playback package use Swift 6 with nonisolated defaults and explicit UI isolation. A native SwiftUI view model calls the player API for loading, part visibility, display modes, cameras, and transport. Recorded motion and model selection will extend that same boundary. [Player implementation guidance](../architecture/IMPLEMENTATION_GUIDANCE.md)
 
 **USDZ rendering.** Start with the RealityKit loading, mounting, sampling, and teardown from Creator’s Export Session viewer. It receives an animation expectation from the job and finds one playable target. Loose files need animation discovery, and a scene needs one binding per animated slot. RealityKit can combine several skinned surfaces into one model. First prove that a USD mesh path can address the intended drawable part without breaking its skin binding or hiding another part that shares a material. Evaluate the existing USDZ importer’s part and binding data for that mapping. [Creator USDZ preview](https://github.com/jvcleave/MessCharacterCreator/blob/904a924f0973c2cba670c87d3ac219ca6b448686/MessCharacterCreator/MessCharacterCreator/Rendering/USDZPreviewScene.swift) and [mapped USDZ inspection](https://github.com/jvcleave/MessCharacterCreator/blob/904a924f0973c2cba670c87d3ac219ca6b448686/Sources/MessCharacterCreatorKit/Export/CharacterRiggedUSDZ.swift)
 

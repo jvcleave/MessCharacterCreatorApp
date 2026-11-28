@@ -13,4 +13,6 @@ Start with the [repository README](../../README.md) for the purpose of the app. 
 
 ## Handoffs
 
+- [Swift USDZ player implementation](handoffs/usdz-player.md)
+
 Use the [recovery workflow](handoffs/README.md) and [handoff template](handoffs/TEMPLATE.md) when starting substantial implementation work.
