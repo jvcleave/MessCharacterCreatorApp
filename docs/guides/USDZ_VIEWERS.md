@@ -1,6 +1,6 @@
 # View a rigged or animated Human in Swift
 
-Open `MessCharacterExampleApp/MessCharacterExampleApp.xcodeproj` in Xcode 26.3 and run the **MessCharacterExampleApp** scheme on Apple silicon, macOS 15.8 or later. Choose **Open USDZ…** (Command-O) and select a loose Creator export. Each window has its own player. You can also add the repository’s **CharacterExportPlayer** Swift package product to a macOS app.
+Open `MessCharacterExampleApp/MessCharacterExampleApp.xcodeproj` in Xcode 26.3 and run the **MessCharacterExampleApp** scheme on Apple silicon, macOS 15.8 or later. Choose **Static Viewer** or **Baked Animation Viewer**. Select an included model in the sidebar or choose **Import USDZ…** (Command-O). Each window has its own player. You can also add the repository’s **CharacterExportPlayer** Swift package product to a macOS app.
 
 ## Rigged USDZ
 
@@ -44,4 +44,4 @@ func showBakedHuman(_ url: URL, on anchor: AnchorEntity) async throws -> Charact
 }
 ```
 
-For continuous playback, supply elapsed seconds to `seek(to:)` from one playback clock. The app implements play, pause, loop, and seek in its [view model](../../MessCharacterExampleApp/MessCharacterExampleApp/PlayerViewModel.swift). Load sample exports through the file picker.
+For continuous playback, supply elapsed seconds to `seek(to:)` from one playback clock. The app implements play, pause, loop, and seek in its [view model](../../MessCharacterExampleApp/MessCharacterExampleApp/PlayerViewModel.swift). Select sample exports in the model sidebar.

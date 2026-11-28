@@ -11,7 +11,8 @@ final class PlayerViewModel {
     }
 
     struct CharacterChoice: Identifiable {
-        let id = UUID()
+        let url: URL
+        var id: URL { url }
         let player: CharacterPlayer
     }
 
@@ -23,7 +24,13 @@ final class PlayerViewModel {
 
     private(set) var player: CharacterPlayer?
     private(set) var characters: [CharacterChoice] = []
-    private(set) var selectedCharacter: UUID?
+    private(set) var selectedCharacter: URL?
+    private(set) var example: PlayerExample?
+    private(set) var library: [LibraryModel] = []
+    private(set) var selectedURL: URL?
+    private let files: AppFiles
+    init(files: AppFiles = .shared) { self.files = files }
+    var modelsFolder: URL { files.imported }
     private(set) var recording: RecordedMotion?
     private(set) var groups: [PartGroup] = []
 
@@ -46,24 +53,106 @@ final class PlayerViewModel {
     @ObservationIgnored private var clockStart: TimeInterval = 0
     @ObservationIgnored var updateFollowCamera: (() -> Void)?
 
-    func open(_ url: URL) {
-        load { [weak self] in
-            let opened = try await CharacterPlayer.open(url)
-            try Task.checkCancellation()
-            guard let self else { return }
-            pause()
-            recording = nil
-            characters = []
-            selectedCharacter = nil
-            wireframe = false
-            mount(opened)
-            sourceCamera = opened.hasSourceCamera
-            resetView()
+    func navigate(_ destination: PlayerExample?) {
+        close()
+        errorMessage = nil
+        library = []
+        example = destination
+    }
+
+    func observeLibrary(_ destination: PlayerExample) async {
+        do {
+            let changes = try await files.changes()
+            var initial = true
+            for await _ in changes {
+                let items = try await files.models(for: destination.kind)
+                try Task.checkCancellation()
+                guard example == destination else { return }
+                library = items
+                if let selectedURL, !items.contains(where: { $0.url == selectedURL }) {
+                    close()
+                }
+                characters.removeAll { choice in !items.contains { $0.url == choice.url } }
+                if initial, selectedURL == nil, !opening, let first = items.first(where: { $0.shipped }) {
+                    selectModel(first)
+                }
+                initial = false
+            }
+        } catch {
+            if !Task.isCancelled, example == destination { errorMessage = error.localizedDescription }
         }
     }
 
+    func selectModel(_ item: LibraryModel) {
+        guard let example else { return }
+        if example == .swap, recording != nil {
+            if let choice = characters.first(where: { $0.url == item.url }) { selectCharacter(choice.id) }
+            else { addCharacter(item.url) }
+            return
+        }
+        load { [weak self] in
+            let opened = try await CharacterPlayer.open(item.url)
+            try await self?.present(opened, url: item.url, in: example)
+        }
+    }
+
+    func importModel(_ url: URL, detectExample: Bool = false) {
+        load { [weak self] in
+            let candidate = try await CharacterPlayer.open(url)
+            try Task.checkCancellation()
+            guard let self else { return }
+            let detected: PlayerExample = candidate.captureScene != nil ? .scene : (candidate.duration > 0 ? .baked : .still)
+            let destination = detectExample ? detected : example ?? detected
+            try validate(candidate, in: destination)
+            let item = try await files.importModel(url, kind: destination.kind)
+            try Task.checkCancellation()
+            let opened = try await CharacterPlayer.open(item.url)
+            try Task.checkCancellation()
+            example = destination
+            if destination == .swap, let recording {
+                try await opened.useRecording(recording, at: player?.time ?? 0)
+                let choice = CharacterChoice(url: item.url, player: opened)
+                try await activate(choice, recording: recording)
+                characters.append(choice)
+            } else {
+                try await present(opened, url: item.url, in: destination)
+            }
+        }
+    }
+
+    private func validate(_ opened: CharacterPlayer, in example: PlayerExample) throws {
+        let valid: Bool
+        switch example {
+        case .still: valid = opened.captureScene == nil && opened.duration == 0
+        case .baked: valid = opened.captureScene == nil && opened.duration > 0
+        case .recorded, .swap: valid = opened.supportsRecording
+        case .scene: valid = opened.captureScene != nil
+        }
+        if !valid { throw ExportPlayerError.invalid("Choose a compatible USDZ for " + example.rawValue + ".") }
+    }
+
+    private func present(_ opened: CharacterPlayer, url: URL, in destination: PlayerExample) async throws {
+        try validate(opened, in: destination)
+        var motion: RecordedMotion?
+        if destination.usesRecording, let url = try await files.recordingURL() {
+            let sample = try await RecordedMotion.open(url)
+            try await opened.useRecording(sample)
+            motion = sample
+        }
+        try Task.checkCancellation()
+        pause()
+        recording = motion
+        characters = motion == nil ? [] : [CharacterChoice(url: url, player: opened)]
+        selectedCharacter = characters.first?.id
+        selectedURL = url
+        wireframe = false
+        mount(opened)
+        sourceCamera = opened.hasSourceCamera
+        resetView()
+    }
+
     func openRecording(_ url: URL) {
-        guard let player else { return }
+        guard let player, let selectedURL else { return }
         load { [weak self] in
             let motion = try await RecordedMotion.open(url)
             try await player.useRecording(motion)
@@ -72,7 +161,7 @@ final class PlayerViewModel {
             pause()
             player.seek(to: 0)
             recording = motion
-            let choice = CharacterChoice(player: player)
+            let choice = CharacterChoice(url: selectedURL, player: player)
             characters = [choice]
             selectedCharacter = choice.id
             sourceCamera = true
@@ -85,14 +174,14 @@ final class PlayerViewModel {
         load { [weak self] in
             let opened = try await CharacterPlayer.open(url)
             try await opened.useRecording(recording, at: self?.player?.time ?? 0)
-            let choice = CharacterChoice(player: opened)
+            let choice = CharacterChoice(url: url, player: opened)
             try await self?.activate(choice, recording: recording)
             try Task.checkCancellation()
             self?.characters.append(choice)
         }
     }
 
-    func selectCharacter(_ id: UUID) {
+    func selectCharacter(_ id: URL) {
         guard let recording, let choice = characters.first(where: { $0.id == id }) else { return }
         load { [weak self] in
             try await self?.activate(choice, recording: recording)
@@ -106,6 +195,7 @@ final class PlayerViewModel {
         } while choice.player.displayedRecordingFrame != recording.frame(at: previous.time)
         try Task.checkCancellation()
         selectedCharacter = choice.id
+        selectedURL = choice.url
         mount(choice.player)
     }
 
@@ -217,6 +307,7 @@ final class PlayerViewModel {
         opening = false
         pause()
         player = nil
+        selectedURL = nil
         recording = nil
         characters = []
         selectedCharacter = nil

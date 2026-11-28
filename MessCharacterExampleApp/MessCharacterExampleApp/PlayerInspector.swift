@@ -6,25 +6,12 @@ struct PlayerInspector: View {
     @Bindable var model: PlayerViewModel
 
     let chooseRecording: () -> Void
-    let addCharacter: () -> Void
 
     var body: some View {
         Form {
-            if model.player?.supportsRecording == true {
+            if model.example?.usesRecording == true {
                 Section("Recorded Motion") {
                     Button("Open Recording…", action: chooseRecording)
-                    if model.recording != nil {
-                        Button("Add Character…", action: addCharacter)
-                        if model.characters.count > 1 {
-                            Picker("Character", selection: Binding(get: { model.selectedCharacter }, set: {
-                                if let id = $0 { model.selectCharacter(id) }
-                            })) {
-                                ForEach(model.characters) { choice in
-                                    Text(choice.player.name).tag(Optional(choice.id))
-                                }
-                            }
-                        }
-                    }
                 }
             }
             Section("Appearance") {

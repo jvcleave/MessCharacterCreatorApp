@@ -2,7 +2,7 @@
 
 ## Play a recording
 
-In **MessCharacterExampleApp**, choose **Open USDZ…** and select a mapped Rigged USDZ such as Parthena. Choose **Open Recording…** and select `frames.bin`. The viewer opens in **Source Camera** at the recording’s aspect ratio. Press Space to play or pause. Drag the timeline to seek, toggle any named part, or switch between **Shaded** and **Wireframe**. Turn off Source Camera to orbit or enable **Follow Character**.
+In **MessCharacterExampleApp**, choose **Recorded Motion** and select Parthena in the sidebar. The included recording loads automatically. Choose **Open Recording…** to use another take. The viewer opens in **Source Camera** at the recording’s aspect ratio. Press Space to play or pause. Drag the timeline to seek, toggle any named part, or switch between **Shaded** and **Wireframe**. Turn off Source Camera to orbit or enable **Follow Character**.
 
 In your own macOS app, pass the two file-picker URLs and a RealityKit anchor to this function. Retain the returned player while it is mounted.
 
@@ -27,7 +27,7 @@ The USDZ supplies the joint map, bind pose, proportions and materials. The playe
 
 ## Swap characters
 
-With the recording open, hide Parthena’s **Tank top 01**, start playback and choose **Add Character…** to open Prudence. Use the **Character** picker to switch back. The clock, camera, and shading continue through the switch. Parthena remembers the hidden top, and Prudence retains its own visibility choices.
+Choose **Live Character Swap** and select Parthena. Hide Parthena’s **Tank top 01**, start playback and select Prudence in the sidebar. Select Parthena to switch back. The clock, camera, and shading continue through the switch. Parthena remembers the hidden top, and Prudence retains its own visibility choices.
 
 Prepare both players with the same `RecordedMotion`. Keep the existing player mounted during preparation. This example receives two prepared players and returns the one your clock should drive next.
 
