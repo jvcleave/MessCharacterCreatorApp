@@ -69,7 +69,7 @@ struct PlayerInspector: View {
                         Slider(value: Binding(
                             get: { Double(model.sceneBodyLimit) },
                             set: { model.setSceneFilters(confidenceCutoff: model.sceneConfidenceCutoff, bodyLimit: Int($0.rounded())) }
-                        ), in: 1...Double(scene.slots.count), step: 1) {
+                        ), in: 1...Double(CaptureScene.maximumBodySlots), step: 1) {
                             Text("Bodies \(model.sceneBodyLimit)")
                         }
                         .accessibilityLabel("Bodies")

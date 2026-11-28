@@ -11,6 +11,9 @@ public struct CaptureSlot: Identifiable, Sendable {
 }
 
 public struct CaptureScene: Sendable {
+    /// Maximum number of baked body slots supported by the player.
+    public static let maximumBodySlots = 20
+
     public let frameRate: Double
     public let frameCount: Int
     public let slots: [CaptureSlot]
@@ -168,7 +171,7 @@ struct CaptureSceneReader {
             if sourceAudio { hasAudio = true }
             if line.hasPrefix("    def SkelRoot \"Mesh_"),
                let name = line.split(separator: "\"").dropFirst().first {
-                guard bodies.count < 8, bodies[String(name)] == nil else { throw invalid() }
+                guard bodies.count < CaptureScene.maximumBodySlots, bodies[String(name)] == nil else { throw invalid() }
                 slot = String(name)
                 bodies[String(name)] = Slot()
             }
@@ -207,7 +210,7 @@ struct CaptureSceneReader {
         let slots = try bodies.map { name, body in
             let id = "/MocapScene/" + name
             let meshes = parts.filter { $0.id.hasPrefix(id + "/") }
-            guard (1...8).contains(body.number), name == String(format: "Mesh_%02d", body.number),
+            guard (1...CaptureScene.maximumBodySlots).contains(body.number), name == String(format: "Mesh_%02d", body.number),
                   !meshes.isEmpty, body.present.count == end + 1, body.confidence.count == end + 1,
                   zip(body.present, body.confidence).allSatisfy({ $0 == ($1 != nil) }) else { throw invalid() }
             return CaptureSlot(id: id, number: body.number, parts: meshes, confidence: body.confidence)

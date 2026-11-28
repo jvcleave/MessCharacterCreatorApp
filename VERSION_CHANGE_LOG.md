@@ -37,3 +37,5 @@ MOCAP SCENE playback offers Confidence and Bodies filters in USDZ Viewer and the
 USDZ imports now run OpenUSD stage reads and teardown at the same priority as the native worker threads.
 
 MOCAP SCENE playback holds each recorded pose until the next capture frame. When two performers exchange body slots, their poses and visibility switch together. Follow Character uses the same recorded pose in single-slot scenes.
+
+**USDZ Viewer** and **Motion Capture Scene** accept up to 20 baked body slots. The **Bodies** slider can be set as high as 20 in multi-body scenes.
