@@ -45,7 +45,13 @@ On November 28, 2026, the local sample folder (`~/Documents/USDZ`) contained the
 | `Motion Clip Timeline.usdz` | 2 · single-Human bake | **Lucius 01** has a roughly 5.37-second animation with two meshes, **body** and **Skeleton**. Hide the body to see the fitted Skeleton continue moving. Use free camera for this file. |
 | `Mocap Scene.usdz` | 5 · baked scene | Version 2 scene with four animated slots, 1,257 frames at 30 fps, and a 640 × 1138 Source Camera. At USD time code 11 all four slots are present. Hide **Skeleton** on `Mesh_04`, then scrub from 54 through 62. That slot disappears at 55 and returns at 62 with its part override intact. |
 
-**Remaining inputs.** The supplied folder has no `frames.bin`. One recording can drive both Parthena and Prudence for examples 3 and 4. A single-Human bake of Parthena from that same recording would allow a like-for-like pose and Source Camera comparison. The supplied timeline bake has no embedded camera, and the supplied MOCAP SCENE has no packaged audio. Audio synchronization can be checked separately with an audio-bearing scene.
+### Supplied recorded motion
+
+`frames.bin` in the same sample folder supplies examples 3 and 4. The CoMotion v3 recording contains 1,126 frames at 30 fps, with a 576 × 1024 source image. Its first sample is at 0 seconds and its last at 37.5 seconds. Inspection verified the frame index, all record boundaries, and the rotations for all 1,237 detections against the [recorded motion layout](../../guides/EXPORT_FORMATS.md). All frames decoded, including five frames with zero detections.
+
+Use Parthena for recorded playback. Pause at zero-based frame 570 (19 seconds), which has one detection, and switch to Prudence to check the same pose, placement, and Source Camera framing on both rigs. Repeat the swap during playback. Frames 526–528 have no detection above Creator’s 0.20 cutoff and provide a short interval for checking that the previous pose holds while the clock advances.
+
+The five USDZs and this recording supply inputs for all five examples. A single-Human bake of Parthena from this recording would add a direct comparison for pose and Source Camera. The supplied timeline bake has no embedded camera, and the supplied MOCAP SCENE has no packaged audio. An audio-bearing scene would cover the optional synchronization check.
 
 ### Playback checks
 
