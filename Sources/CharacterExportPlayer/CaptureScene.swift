@@ -12,7 +12,7 @@ public struct CaptureSlot: Identifiable, Sendable {
 
 public struct CaptureScene: Sendable {
     /// Maximum number of baked body slots supported by the player.
-    public static let maximumBodySlots = 20
+    public static let maximumBodySlots = 48
 
     public let frameRate: Double
     public let frameCount: Int

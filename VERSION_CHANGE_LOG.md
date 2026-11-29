@@ -45,3 +45,5 @@ Imported model cards now have a trash button that moves the example app’s libr
 MOCAP SCENE body slots start collapsed in the inspector. Expand a slot to see its detection status and part controls.
 
 The playback bar includes a **Mute** toggle next to **Loop** for packaged source audio.
+
+**USDZ Viewer** and **Motion Capture Scene** raise the **Bodies** limit to 48 baked body slots.
