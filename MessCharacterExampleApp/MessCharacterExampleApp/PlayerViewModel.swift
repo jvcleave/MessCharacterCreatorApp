@@ -158,20 +158,25 @@ final class PlayerViewModel {
         load(importing: url, logFailure: { [files] error in
             await files.logImportFailure(error, stage: stage, viewer: destination, url: url)
         }) { [weak self] in
-            let candidate = try await CharacterPlayer.open(url)
-            try Task.checkCancellation()
-            guard let self else { return }
-            let kind: ModelKind = candidate.captureScene != nil ? .scene : (candidate.duration > 0 ? .animated : .rigged)
-            stage = "Validate USDZ compatibility (detected \(kind.rawValue))"
-            if destination != .swap { try validate(candidate, in: destination) }
-            stage = "Copy USDZ into the model library"
-            let item = try await files.importModel(url, kind: kind)
-            try Task.checkCancellation()
-            pendingModelURL = item.url
-            if destination == .swap {
-                stage = "Validate recording compatibility of imported USDZ"
-                try validate(candidate, in: destination, importedName: item.name)
+            let item: LibraryModel
+            // Release the source rig and animation controllers before opening the library copy.
+            do {
+                let candidate = try await CharacterPlayer.open(url)
+                try Task.checkCancellation()
+                guard let self else { return }
+                let kind: ModelKind = candidate.captureScene != nil ? .scene : (candidate.duration > 0 ? .animated : .rigged)
+                stage = "Validate USDZ compatibility (detected \(kind.rawValue))"
+                if destination != .swap { try validate(candidate, in: destination) }
+                stage = "Copy USDZ into the model library"
+                item = try await files.importModel(url, kind: kind)
+                try Task.checkCancellation()
+                pendingModelURL = item.url
+                if destination == .swap {
+                    stage = "Validate recording compatibility of imported USDZ"
+                    try validate(candidate, in: destination, importedName: item.name)
+                }
             }
+            guard let self else { return }
             stage = "Open the library copy of the USDZ"
             let opened = try await CharacterPlayer.open(item.url)
             try Task.checkCancellation()
@@ -289,7 +294,7 @@ final class PlayerViewModel {
         groups = opened.captureScene?.slots.map { PartGroup(id: $0.id, number: $0.number, rows: rows($0.parts)) }
             ?? [PartGroup(id: "", number: nil, rows: rows(opened.parts))]
         sceneConfidenceCutoff = 0
-        sceneBodyLimit = opened.captureScene?.slots.count ?? 1
+        sceneBodyLimit = opened.captureScene?.maximumVisibleBodies ?? 1
         seconds = opened.time
         duration = opened.duration
     }

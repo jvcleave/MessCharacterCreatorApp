@@ -1,5 +1,9 @@
 # Version change log
 
+## November 29, 2026
+
+**USDZ Viewer** and **Motion Capture Scene** can open tracked MOCAP SCENE exports with more than 48 body slots across the timeline. **Bodies** controls up to 48 performers at once, and scrubbing respects compact detection and confidence keys.
+
 ## November 28, 2026
 
 The macOS player opens rigged and baked Human USDZ exports, lists their named parts, and supports live visibility changes, shaded and wireframe display, camera controls, and animation transport.

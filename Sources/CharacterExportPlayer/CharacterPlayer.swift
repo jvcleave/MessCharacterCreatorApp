@@ -88,7 +88,7 @@ public final class CharacterPlayer {
         self.name = asset.name
         self.parts = asset.parts
         self.captureScene = asset.captureScene
-        self.sceneBodyLimit = asset.captureScene?.slots.count ?? 1
+        self.sceneBodyLimit = asset.captureScene?.maximumVisibleBodies ?? 1
         self.sourceCamera = asset.camera
         self.mappedSkeleton = asset.mappedSkeleton
         self.scopedURL = scopedURL
@@ -215,7 +215,7 @@ public final class CharacterPlayer {
     public func setSceneFilters(confidenceCutoff: Float, bodyLimit: Int) {
         guard let captureScene, confidenceCutoff.isFinite else { return }
         let cutoff = min(max(confidenceCutoff, 0), 1)
-        let limit = min(max(bodyLimit, 1), captureScene.slots.count)
+        let limit = min(max(bodyLimit, 1), captureScene.maximumVisibleBodies)
         guard cutoff != sceneConfidenceCutoff || limit != sceneBodyLimit else { return }
         sceneConfidenceCutoff = cutoff
         sceneBodyLimit = limit

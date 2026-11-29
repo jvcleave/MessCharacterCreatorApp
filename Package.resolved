@@ -1,5 +1,5 @@
 {
-  "originHash" : "90f7467bf272461e6da5e3db7025026994edb3cc6151997c04d2ff2c8cd9a445",
+  "originHash" : "d6fba69048e02a777bb29274aa04fe49e4ce1a4269108978db7f11d4a137db2f",
   "pins" : [
     {
       "identity" : "cmcapturekit",
@@ -14,7 +14,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/jvcleave/MessUSDZImportKIt.git",
       "state" : {
-        "revision" : "1967d8a34b816c86177a0ede1f0a3d9237cc6f4e"
+        "revision" : "0b5728c38eb8d04d4f5b74b40865f126424b7674"
       }
     },
     {
