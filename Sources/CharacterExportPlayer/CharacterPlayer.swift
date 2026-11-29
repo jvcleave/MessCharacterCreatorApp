@@ -230,6 +230,11 @@ public final class CharacterPlayer {
         }
     }
 
+    /// Silence the packaged soundtrack while keeping it synchronized with playback.
+    public func setSourceAudioMuted(_ muted: Bool) {
+        audio?.volume = muted ? 0 : 1
+    }
+
     /// Synchronize optional packaged sound to the same clock after seeking or changing transport.
     public func synchronizeAudio(playing: Bool, discontinuity: Bool = false) {
         guard let audio else { return }

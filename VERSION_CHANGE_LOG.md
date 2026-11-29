@@ -43,3 +43,5 @@ MOCAP SCENE playback holds each recorded pose until the next capture frame. When
 Imported model cards now have a trash button that moves the example app’s library copy to the Trash after confirmation.
 
 MOCAP SCENE body slots start collapsed in the inspector. Expand a slot to see its detection status and part controls.
+
+The playback bar includes a **Mute** toggle next to **Loop** for packaged source audio.

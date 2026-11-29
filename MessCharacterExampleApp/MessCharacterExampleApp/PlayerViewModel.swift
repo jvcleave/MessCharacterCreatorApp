@@ -49,6 +49,10 @@ final class PlayerViewModel {
     var deletionErrorMessage: String?
     private(set) var playing = false
     var loop = true
+    var isMuted = false {
+        didSet { player?.setSourceAudioMuted(isMuted) }
+    }
+    var canMute: Bool { player?.hasSourceAudio == true }
     private(set) var seconds: Double = 0
     private(set) var duration: Double = 0
     private(set) var displayMode: DisplayMode = .shaded
@@ -277,6 +281,7 @@ final class PlayerViewModel {
 
     private func mount(_ opened: CharacterPlayer) {
         opened.setWireframe(displayMode == .wireframe)
+        opened.setSourceAudioMuted(isMuted)
         player = opened
         func rows(_ parts: [ExportPart]) -> [Row] {
             parts.map { Row(part: $0, visible: !opened.hiddenParts.contains($0.id)) }

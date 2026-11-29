@@ -7,7 +7,7 @@ struct Transport: View {
     @FocusState private var editingFrame: Bool
 
     var body: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: 8) {
             Button(action: model.togglePlayback) {
                 Image(systemName: model.playing ? "pause.fill" : "play.fill")
             }
@@ -32,7 +32,12 @@ struct Transport: View {
                     if editing { model.pause() }
                 }
             }
-            Toggle("Loop", isOn: $model.loop)
+            HStack(spacing: 8) {
+                Toggle("Loop", isOn: $model.loop)
+                Toggle("Mute", isOn: $model.isMuted)
+                    .disabled(!model.canMute)
+            }
+            .fixedSize(horizontal: true, vertical: false)
         }
     }
 }

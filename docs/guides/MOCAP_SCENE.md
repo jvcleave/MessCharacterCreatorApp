@@ -34,4 +34,6 @@ Use the slot’s USD path as its identity. In a detector-only capture a slot fol
 
 ## Transport and source audio
 
+Use **Mute** next to **Loop** to silence the packaged soundtrack while playback continues. The toggle is enabled when the scene includes source audio. In Swift, call `player.setSourceAudioMuted(true)` to mute and pass `false` to restore sound.
+
 Drive all slots from one clock. After each `player.seek(to: seconds)`, call `player.synchronizeAudio(playing: isPlaying)`. Pass `discontinuity: true` when starting playback, scrubbing, or wrapping around the loop. On pause, call `player.synchronizeAudio(playing: false)`. The audio stops at its own end if the recording continues. `player.hasSourceAudio` reports whether the export includes the packaged soundtrack. The same transport works on silent scenes. [App transport](../../MessCharacterExampleApp/MessCharacterExampleApp/PlayerViewModel.swift)
