@@ -1,3 +1,7 @@
+
+
+# [**DOWNLOAD DMG**](https://github.com/jvcleave/MessCharacterCreatorApp/releases/download/1.0-RC/MessCharacterCreator-1.0-6997671-arm64.dmg)
+
 A native macOS app for creating rigged characters, capturing
 motion from video, editing motion clip sequences, and exporting
 for external use.
