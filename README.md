@@ -81,3 +81,5 @@ Download motion and graphical asset packs for MessCharacterCreator.
 - [MPFB core graphical assets · 2.0.18 r1](https://github.com/jvcleave/MessCharacterCreatorApp/releases/tag/mpfb-core-2.0.18-r1)
 
 The macOS example app is available to collaborators with access to its repository. [MessCharacterExampleApp](https://github.com/jvcleave/MessCharacterExampleApp)
+
+[EXPORT SPECIFICATIONS](EXPORT_SPECIFICATIONS.md)
