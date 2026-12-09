@@ -101,7 +101,7 @@
 			mainGroup = 031843E330BA98CF00D5BDAE;
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
-				B50D00000000000000000003 /* Local playback package */,
+				B50D00000000000000000003 /* XCLocalSwiftPackageReference ".." */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 031843ED30BA98CF00D5BDAE /* Products */;
@@ -132,14 +132,6 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
-
-/* Begin XCLocalSwiftPackageReference section */
-		B50D00000000000000000003 /* Local playback package */ = {isa = XCLocalSwiftPackageReference; relativePath = ..; };
-/* End XCLocalSwiftPackageReference section */
-
-/* Begin XCSwiftPackageProductDependency section */
-		B50D00000000000000000002 /* CharacterExportPlayer */ = {isa = XCSwiftPackageProductDependency; package = B50D00000000000000000003 /* Local playback package */; productName = CharacterExportPlayer; };
-/* End XCSwiftPackageProductDependency section */
 
 /* Begin XCBuildConfiguration section */
 		031843F530BA98D100D5BDAE /* Debug */ = {
@@ -348,6 +340,21 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		B50D00000000000000000003 /* XCLocalSwiftPackageReference ".." */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ..;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		B50D00000000000000000002 /* CharacterExportPlayer */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = B50D00000000000000000003 /* XCLocalSwiftPackageReference ".." */;
+			productName = CharacterExportPlayer;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 031843E430BA98CF00D5BDAE /* Project object */;
 }
